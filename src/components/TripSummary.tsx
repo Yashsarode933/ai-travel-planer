@@ -18,7 +18,12 @@ const budgetTierConfig: Record<string, { color: string; label: string; icon: str
 
 export function TripSummary({ trip }: TripSummaryProps) {
   const budgetConfig = budgetTierConfig[trip.budgetTier] || { color: 'gray', label: 'Standard', icon: '✈️' };
-  
+
+  // Check for multiple destinations
+  const destinations = (trip as any).destinations as string[] | undefined;
+  const isMultiDest = destinations && destinations.length > 1;
+  const primaryDestination = destinations?.[0] || trip.destination;
+
   return (
     <Card className="mb-6 border-border bg-card">
       <CardHeader className="bg-gradient-to-r from-blue-50 to-emerald-50 dark:from-blue-900/20 dark:to-emerald-900/20 border-b border-border">
@@ -31,8 +36,20 @@ export function TripSummary({ trip }: TripSummaryProps) {
               <MapPin className="h-5 w-5 text-blue-600 dark:text-blue-400" />
             </div>
             <div>
-              <p className="text-sm text-muted-foreground font-medium mb-1">Destination</p>
-              <p className="font-semibold text-lg text-foreground">{trip.destination}</p>
+              <p className="text-sm text-muted-foreground font-medium mb-1">
+                {isMultiDest ? 'Destinations' : 'Destination'}
+              </p>
+              {isMultiDest ? (
+                <div className="space-y-1">
+                  {destinations?.map((dest, index) => (
+                    <p key={dest} className="font-semibold text-lg text-foreground">
+                      {index + 1}. {dest}
+                    </p>
+                  ))}
+                </div>
+              ) : (
+                <p className="font-semibold text-lg text-foreground">{primaryDestination}</p>
+              )}
             </div>
           </div>
 

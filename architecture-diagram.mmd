@@ -1,0 +1,175 @@
+flowchart TD
+    %% Styles
+    classDef frontend fill:#1e3a5f,stroke:#38bdf8,stroke-width:2px,color:#fff
+    classDef backend fill:#3d2a5a,stroke:#a78bfa,stroke-width:2px,color:#fff
+    classDef database fill:#1a4a2e,stroke:#4ade80,stroke-width:2px,color:#fff
+    classDef external fill:#5a3a1a,stroke:#f472b6,stroke-width:2px,color:#fff
+    classDef storage fill:#4a1a3a,stroke:#f87171,stroke-width:2px,color:#fff
+    classDef state fill:#3a4a1a,stroke:#a3e635,stroke-width:2px,color:#fff
+    classDef warning fill:#7a3a1a,stroke:#ef4444,stroke-width:3px,stroke-dasharray: 5 5,color:#fff
+
+    %% USER
+    User((User)):::frontend
+
+    %% FRONTEND LAYER
+    subgraph FE[Frontend — Next.js 16 App Router]
+      direction TB
+
+      subgraph Pages[Pages]
+        Landing["/ (Landing)\nTripInputForm"]:::frontend
+        Dashboard["/dashboard\nTripDashboard"]:::frontend
+        TripDetail["/trip/[id]\nTripDetailView"]:::frontend
+        Shared["/shared/[token]\nSharedTripView"]:::frontend
+      end
+
+      subgraph Components[Components]
+        TripInputForm["TripInputForm\n(Destination, Budget, Days,\nInterests, Dates)"]:::frontend
+        TripMap["TripMap\n(Google Maps JS)"]:::frontend
+        PlaceCard["PlaceCard\n+ Favorite Toggle"]:::frontend
+        RestaurantCard["RestaurantCard\n+ Favorite Toggle"]:::frontend
+        ItineraryDay["ItineraryDay\n(Morning/Afternoon/Evening)"]:::frontend
+        TripSummary["TripSummary\n(Stats, Budget, Cost)"]:::frontend
+        ExpenseSummary["ExpenseSummary\n(Cost Breakdown)"]:::frontend
+        LoadingState["LoadingState\n(Progress + Steps)"]:::frontend
+        DestAutocomplete["DestinationAutocomplete\n(Google Places)"]:::frontend
+        BudgetSelector["BudgetSelector\n(3 Tiers)"]:::frontend
+        UserProfile["UserProfile\n(Logout)"]:::frontend
+        ErrorBoundary["ErrorBoundary\n(Layout Wrapper)"]:::frontend
+      end
+
+      subgraph State[Client State]
+        AuthStore["useAuth (Zustand)\n• user, token, isAuthenticated\n• persists token to localStorage"]:::state
+        TripsHook["useUserTrips\n• trips[] from localStorage\n• (API fallback broken)"]:::state
+        LocalStorage["localStorage\n• savedTrips[] (max 10)\n• auth-storage (token)\n• token (cookie mirror)"]:::storage
+      end
+    end
+
+    %% BACKEND LAYER
+    subgraph BE[Backend — API Routes (App Router)]
+      direction TB
+
+      subgraph AuthAPI[Authentication]
+        AuthRoute["/api/auth\nPOST signup/login\nPUT verify (Bearer/cookie)\nDELETE logout"]:::backend
+      end
+
+      subgraph TripAPI[Trip Operations]
+        GenTrip["/api/generate-trip\nPOST (rate-limited 10/60s)\nAI generation + enrichment"]:::backend
+        Enrich["/api/enrich-places\nPOST\nGoogle Places enrichment"]:::backend
+        SaveTrip["/api/trip/save\nPOST (create/update)\nfalls back to temp_ ID"]:::backend
+        TripCRUD["/api/trip/[id]\nGET (public/owner)\nPATCH notes/fields (owner)\nDELETE cascade (owner)"]:::backend
+        ShareTrip["/api/trip/share\nPOST (NO OWNERSHIP CHECK ⚠️)\nmints shareToken"]:::warning
+        SharedTrip["/api/trip/shared/[token]\nGET (public only)"]:::backend
+      end
+
+      subgraph DataAPI[Data CRUD (NO AUTH ⚠️)]
+        PlaceAPI["/api/place/[id]\nGET/PATCH notes/DELETE"]:::warning
+        RestAPI["/api/restaurant/[id]\nGET/PATCH notes/DELETE"]:::warning
+        FavAPI["/api/favorites\nGET/POST/DELETE\n(userId from body)"]:::warning
+        ActAPI["/api/activity\nGET/POST\n(userId from body)"]:::warning
+      end
+
+      subgraph AuthLib[Auth Library]
+        JwtLib["@/lib/auth\n• hashPassword/comparePassword (bcrypt)\n• signToken/verifyToken (JWT 7d)\n• HARDCODED SECRET FALLBACK ⚠️"]:::warning
+      end
+    end
+
+    %% AI & EXTERNAL SERVICES
+    subgraph AI[AI Generation]
+      OpenAI["OpenAI API\n(gpt-4o-mini)"]:::external
+      Groq["Groq API\n(llama-3.1-70b-toolcall)"]:::external
+      TripProvider["tripProvider (DI)\n• AI_PROVIDER switch\n• Structured JSON schema\n• Retry on validation fail"]:::backend
+    end
+
+    subgraph Google[Google Maps/Places]
+      Geocode["Geocoding API"]:::external
+      Places["Places API\n(Find Place, Photos,\nDetails, Autocomplete)"]:::external
+      MapsJS["Maps JavaScript API\n(Client-side map)"]:::external
+      GoogleLib["@/lib/googlePlaces\n• geocodeDestination\n• findPlace/enrichPlace\n• getPhotoUrl/currency"]:::backend
+    end
+
+    %% DATABASE
+    subgraph DB[Database — Prisma 7 + SQLite]
+      UserModel["User\nid, email, password?, name?"]:::database
+      TripModel["Trip\nid, destination, budgetTier,\ndays, shareToken?, isPublic,\nnotes?, userId?"]:::database
+      PlaceModel["Place\nid, name, category, lat/lng,\nrating, photoRef, tripId"]:::database
+      RestModel["Restaurant\nid, name, cuisine, priceRange,\nmealType, lat/lng, tripId"]:::database
+      ItinModel["Itinerary\nid, day, morning/afternoon/evening\n(type, refId, notes)"]:::database
+      FavModel["Favorite\nid, type, itemId, userId\nunique(userId,type,itemId)"]:::database
+      ActModel["UserActivity\nid, type, itemId, itemType,\nmetadata, userId"]:::database
+    end
+
+    %% PDF
+    PDF["PDF Export\n@/lib/pdfExport\n(jsPDF + html2canvas)"]:::backend
+
+    %% CONNECTIONS
+    User --> Landing
+    User --> Dashboard
+    User --> TripDetail
+    User --> Shared
+
+    Landing --> TripInputForm
+    Dashboard --> TripSummary
+    Dashboard --> PlaceCard
+    Dashboard --> RestaurantCard
+    TripDetail --> TripMap
+    TripDetail --> ItineraryDay
+    TripDetail --> PlaceCard
+    TripDetail --> RestaurantCard
+    TripDetail --> ExpenseSummary
+    TripDetail --> TripSummary
+    TripDetail --> LoadingState
+    Shared --> TripMap
+    Shared --> ItineraryDay
+    Shared --> PlaceCard
+    Shared --> RestaurantCard
+    Shared --> TripSummary
+
+    TripInputForm --> DestAutocomplete
+    TripInputForm --> BudgetSelector
+    TripInputForm --> GenTrip
+    TripInputForm -.-> LocalStorage
+
+    Dashboard -.-> AuthStore
+    Dashboard -.-> TripsHook
+    Dashboard -.-> LocalStorage
+    TripDetail -.-> LocalStorage
+    TripDetail --> PDF
+    TripDetail --> SaveTrip
+    TripDetail --> ShareTrip
+    Shared --> SharedTrip
+    Shared --> PDF
+
+    AuthStore --> AuthRoute
+    AuthStore --> JwtLib
+    TripsHook -.-> SaveTrip
+    TripsHook -.-> TripCRUD
+
+    GenTrip --> TripProvider
+    TripProvider --> OpenAI
+    TripProvider --> Groq
+    GenTrip --> Enrich
+    Enrich --> GoogleLib
+    GoogleLib --> Geocode
+    GoogleLib --> Places
+    TripMap --> MapsJS
+    DestAutocomplete --> Places
+    PlaceCard --> Places
+    RestaurantCard --> Places
+    Dashboard --> Places
+
+    SaveTrip --> TripModel
+    TripCRUD --> TripModel
+    ShareTrip --> TripModel
+    SharedTrip --> TripModel
+    PlaceAPI --> PlaceModel
+    RestAPI --> RestModel
+    FavAPI --> FavModel
+    ActAPI --> ActModel
+    AuthRoute --> UserModel
+
+    TripModel --> PlaceModel
+    TripModel --> RestModel
+    TripModel --> ItinModel
+    UserModel --> TripModel
+    UserModel --> FavModel
+    UserModel --> ActModel

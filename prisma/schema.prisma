@@ -13,7 +13,7 @@ datasource db {
 
 model Trip {
   id            String   @id @default(cuid())
-  destination   String
+  destinations  String? // JSON array of destination names for multi-destination trips
   budgetTier    BudgetTier
   days          Int
   interests     String?
@@ -54,16 +54,17 @@ model Place {
   estimatedCost          Float
   estimatedDurationMinutes Int
   tags                   String?
-  rating                 Float?
-  reviewCount            Int?
-  lat                    Float?
-  lng                    Float?
-  photoRef               String?
-  openingHours           String?
-  address                String?
   notes                  String?  // User's personal notes for this place
   tripId                 String
   trip                   Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  // Google Places API (New): only the place ID and coordinates may be stored.
+  // Ratings, review counts, photos, hours and addresses are re-fetched live on
+  // view — Google's terms prohibit persisting that content (see docs/places-usage.md).
+  googlePlaceId          String?
+  coordsFetchedAt        DateTime?  // Re-fetch coords when older than 30 days
+  lat                    Float?
+  lng                    Float?
 }
 
 model Restaurant {
@@ -73,16 +74,17 @@ model Restaurant {
   description String?
   priceRange  PriceRange
   mealType    MealType
-  rating      Float?
-  reviewCount Int?
-  lat         Float?
-  lng         Float?
-  photoRef    String?
-  openingHours String?
-  address     String?
   notes       String?  // User's personal notes for this restaurant
   tripId      String
   trip        Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  // Google Places API (New): only the place ID and coordinates may be stored.
+  // Ratings, review counts, photos, hours and addresses are re-fetched live on
+  // view — Google's terms prohibit persisting that content (see docs/places-usage.md).
+  googlePlaceId          String?
+  coordsFetchedAt        DateTime?  // Re-fetch coords when older than 30 days
+  lat                    Float?
+  lng                    Float?
 }
 
 model Itinerary {
@@ -121,6 +123,13 @@ model UserActivity {
   createdAt   DateTime @default(now())
   userId      String
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ApiUsage {
+  id        String   @id @default(cuid())
+  key       String   @unique // e.g., "2026-12:text_search_enterprise" or "2026-12-10:text_search_enterprise"
+  count     Int      @default(0)
+  updatedAt DateTime @updatedAt
 }
 
 enum FavoriteType {

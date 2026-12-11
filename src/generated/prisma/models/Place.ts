@@ -61,6 +61,8 @@ export type PlaceMinAggregateOutputType = {
   address: string | null
   notes: string | null
   tripId: string | null
+  googlePlaceId: string | null
+  coordsFetchedAt: Date | null
 }
 
 export type PlaceMaxAggregateOutputType = {
@@ -80,6 +82,8 @@ export type PlaceMaxAggregateOutputType = {
   address: string | null
   notes: string | null
   tripId: string | null
+  googlePlaceId: string | null
+  coordsFetchedAt: Date | null
 }
 
 export type PlaceCountAggregateOutputType = {
@@ -99,6 +103,8 @@ export type PlaceCountAggregateOutputType = {
   address: number
   notes: number
   tripId: number
+  googlePlaceId: number
+  coordsFetchedAt: number
   _all: number
 }
 
@@ -138,6 +144,8 @@ export type PlaceMinAggregateInputType = {
   address?: true
   notes?: true
   tripId?: true
+  googlePlaceId?: true
+  coordsFetchedAt?: true
 }
 
 export type PlaceMaxAggregateInputType = {
@@ -157,6 +165,8 @@ export type PlaceMaxAggregateInputType = {
   address?: true
   notes?: true
   tripId?: true
+  googlePlaceId?: true
+  coordsFetchedAt?: true
 }
 
 export type PlaceCountAggregateInputType = {
@@ -176,6 +186,8 @@ export type PlaceCountAggregateInputType = {
   address?: true
   notes?: true
   tripId?: true
+  googlePlaceId?: true
+  coordsFetchedAt?: true
   _all?: true
 }
 
@@ -282,6 +294,8 @@ export type PlaceGroupByOutputType = {
   address: string | null
   notes: string | null
   tripId: string
+  googlePlaceId: string | null
+  coordsFetchedAt: Date | null
   _count: PlaceCountAggregateOutputType | null
   _avg: PlaceAvgAggregateOutputType | null
   _sum: PlaceSumAggregateOutputType | null
@@ -324,6 +338,8 @@ export type PlaceWhereInput = {
   address?: Prisma.StringNullableFilter<"Place"> | string | null
   notes?: Prisma.StringNullableFilter<"Place"> | string | null
   tripId?: Prisma.StringFilter<"Place"> | string
+  googlePlaceId?: Prisma.StringNullableFilter<"Place"> | string | null
+  coordsFetchedAt?: Prisma.DateTimeNullableFilter<"Place"> | Date | string | null
   trip?: Prisma.XOR<Prisma.TripScalarRelationFilter, Prisma.TripWhereInput>
 }
 
@@ -344,6 +360,8 @@ export type PlaceOrderByWithRelationInput = {
   address?: Prisma.SortOrderInput | Prisma.SortOrder
   notes?: Prisma.SortOrderInput | Prisma.SortOrder
   tripId?: Prisma.SortOrder
+  googlePlaceId?: Prisma.SortOrderInput | Prisma.SortOrder
+  coordsFetchedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   trip?: Prisma.TripOrderByWithRelationInput
 }
 
@@ -367,6 +385,8 @@ export type PlaceWhereUniqueInput = Prisma.AtLeast<{
   address?: Prisma.StringNullableFilter<"Place"> | string | null
   notes?: Prisma.StringNullableFilter<"Place"> | string | null
   tripId?: Prisma.StringFilter<"Place"> | string
+  googlePlaceId?: Prisma.StringNullableFilter<"Place"> | string | null
+  coordsFetchedAt?: Prisma.DateTimeNullableFilter<"Place"> | Date | string | null
   trip?: Prisma.XOR<Prisma.TripScalarRelationFilter, Prisma.TripWhereInput>
 }, "id">
 
@@ -387,6 +407,8 @@ export type PlaceOrderByWithAggregationInput = {
   address?: Prisma.SortOrderInput | Prisma.SortOrder
   notes?: Prisma.SortOrderInput | Prisma.SortOrder
   tripId?: Prisma.SortOrder
+  googlePlaceId?: Prisma.SortOrderInput | Prisma.SortOrder
+  coordsFetchedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.PlaceCountOrderByAggregateInput
   _avg?: Prisma.PlaceAvgOrderByAggregateInput
   _max?: Prisma.PlaceMaxOrderByAggregateInput
@@ -414,6 +436,8 @@ export type PlaceScalarWhereWithAggregatesInput = {
   address?: Prisma.StringNullableWithAggregatesFilter<"Place"> | string | null
   notes?: Prisma.StringNullableWithAggregatesFilter<"Place"> | string | null
   tripId?: Prisma.StringWithAggregatesFilter<"Place"> | string
+  googlePlaceId?: Prisma.StringNullableWithAggregatesFilter<"Place"> | string | null
+  coordsFetchedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Place"> | Date | string | null
 }
 
 export type PlaceCreateInput = {
@@ -432,6 +456,8 @@ export type PlaceCreateInput = {
   openingHours?: string | null
   address?: string | null
   notes?: string | null
+  googlePlaceId?: string | null
+  coordsFetchedAt?: Date | string | null
   trip: Prisma.TripCreateNestedOneWithoutPlacesInput
 }
 
@@ -452,6 +478,8 @@ export type PlaceUncheckedCreateInput = {
   address?: string | null
   notes?: string | null
   tripId: string
+  googlePlaceId?: string | null
+  coordsFetchedAt?: Date | string | null
 }
 
 export type PlaceUpdateInput = {
@@ -470,6 +498,8 @@ export type PlaceUpdateInput = {
   openingHours?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googlePlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  coordsFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   trip?: Prisma.TripUpdateOneRequiredWithoutPlacesNestedInput
 }
 
@@ -490,6 +520,8 @@ export type PlaceUncheckedUpdateInput = {
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tripId?: Prisma.StringFieldUpdateOperationsInput | string
+  googlePlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  coordsFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type PlaceCreateManyInput = {
@@ -509,6 +541,8 @@ export type PlaceCreateManyInput = {
   address?: string | null
   notes?: string | null
   tripId: string
+  googlePlaceId?: string | null
+  coordsFetchedAt?: Date | string | null
 }
 
 export type PlaceUpdateManyMutationInput = {
@@ -527,6 +561,8 @@ export type PlaceUpdateManyMutationInput = {
   openingHours?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googlePlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  coordsFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type PlaceUncheckedUpdateManyInput = {
@@ -546,6 +582,8 @@ export type PlaceUncheckedUpdateManyInput = {
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tripId?: Prisma.StringFieldUpdateOperationsInput | string
+  googlePlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  coordsFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type PlaceListRelationFilter = {
@@ -575,6 +613,8 @@ export type PlaceCountOrderByAggregateInput = {
   address?: Prisma.SortOrder
   notes?: Prisma.SortOrder
   tripId?: Prisma.SortOrder
+  googlePlaceId?: Prisma.SortOrder
+  coordsFetchedAt?: Prisma.SortOrder
 }
 
 export type PlaceAvgOrderByAggregateInput = {
@@ -603,6 +643,8 @@ export type PlaceMaxOrderByAggregateInput = {
   address?: Prisma.SortOrder
   notes?: Prisma.SortOrder
   tripId?: Prisma.SortOrder
+  googlePlaceId?: Prisma.SortOrder
+  coordsFetchedAt?: Prisma.SortOrder
 }
 
 export type PlaceMinOrderByAggregateInput = {
@@ -622,6 +664,8 @@ export type PlaceMinOrderByAggregateInput = {
   address?: Prisma.SortOrder
   notes?: Prisma.SortOrder
   tripId?: Prisma.SortOrder
+  googlePlaceId?: Prisma.SortOrder
+  coordsFetchedAt?: Prisma.SortOrder
 }
 
 export type PlaceSumOrderByAggregateInput = {
@@ -691,6 +735,10 @@ export type NullableIntFieldUpdateOperationsInput = {
   divide?: number
 }
 
+export type NullableDateTimeFieldUpdateOperationsInput = {
+  set?: Date | string | null
+}
+
 export type PlaceCreateWithoutTripInput = {
   id?: string
   name: string
@@ -707,6 +755,8 @@ export type PlaceCreateWithoutTripInput = {
   openingHours?: string | null
   address?: string | null
   notes?: string | null
+  googlePlaceId?: string | null
+  coordsFetchedAt?: Date | string | null
 }
 
 export type PlaceUncheckedCreateWithoutTripInput = {
@@ -725,6 +775,8 @@ export type PlaceUncheckedCreateWithoutTripInput = {
   openingHours?: string | null
   address?: string | null
   notes?: string | null
+  googlePlaceId?: string | null
+  coordsFetchedAt?: Date | string | null
 }
 
 export type PlaceCreateOrConnectWithoutTripInput = {
@@ -772,6 +824,8 @@ export type PlaceScalarWhereInput = {
   address?: Prisma.StringNullableFilter<"Place"> | string | null
   notes?: Prisma.StringNullableFilter<"Place"> | string | null
   tripId?: Prisma.StringFilter<"Place"> | string
+  googlePlaceId?: Prisma.StringNullableFilter<"Place"> | string | null
+  coordsFetchedAt?: Prisma.DateTimeNullableFilter<"Place"> | Date | string | null
 }
 
 export type PlaceCreateManyTripInput = {
@@ -790,6 +844,8 @@ export type PlaceCreateManyTripInput = {
   openingHours?: string | null
   address?: string | null
   notes?: string | null
+  googlePlaceId?: string | null
+  coordsFetchedAt?: Date | string | null
 }
 
 export type PlaceUpdateWithoutTripInput = {
@@ -808,6 +864,8 @@ export type PlaceUpdateWithoutTripInput = {
   openingHours?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googlePlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  coordsFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type PlaceUncheckedUpdateWithoutTripInput = {
@@ -826,6 +884,8 @@ export type PlaceUncheckedUpdateWithoutTripInput = {
   openingHours?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googlePlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  coordsFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type PlaceUncheckedUpdateManyWithoutTripInput = {
@@ -844,6 +904,8 @@ export type PlaceUncheckedUpdateManyWithoutTripInput = {
   openingHours?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googlePlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  coordsFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 
@@ -865,6 +927,8 @@ export type PlaceSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   address?: boolean
   notes?: boolean
   tripId?: boolean
+  googlePlaceId?: boolean
+  coordsFetchedAt?: boolean
   trip?: boolean | Prisma.TripDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["place"]>
 
@@ -885,6 +949,8 @@ export type PlaceSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   address?: boolean
   notes?: boolean
   tripId?: boolean
+  googlePlaceId?: boolean
+  coordsFetchedAt?: boolean
   trip?: boolean | Prisma.TripDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["place"]>
 
@@ -905,6 +971,8 @@ export type PlaceSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   address?: boolean
   notes?: boolean
   tripId?: boolean
+  googlePlaceId?: boolean
+  coordsFetchedAt?: boolean
   trip?: boolean | Prisma.TripDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["place"]>
 
@@ -925,9 +993,11 @@ export type PlaceSelectScalar = {
   address?: boolean
   notes?: boolean
   tripId?: boolean
+  googlePlaceId?: boolean
+  coordsFetchedAt?: boolean
 }
 
-export type PlaceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "category" | "description" | "estimatedCost" | "estimatedDurationMinutes" | "tags" | "rating" | "reviewCount" | "lat" | "lng" | "photoRef" | "openingHours" | "address" | "notes" | "tripId", ExtArgs["result"]["place"]>
+export type PlaceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "category" | "description" | "estimatedCost" | "estimatedDurationMinutes" | "tags" | "rating" | "reviewCount" | "lat" | "lng" | "photoRef" | "openingHours" | "address" | "notes" | "tripId" | "googlePlaceId" | "coordsFetchedAt", ExtArgs["result"]["place"]>
 export type PlaceInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   trip?: boolean | Prisma.TripDefaultArgs<ExtArgs>
 }
@@ -960,6 +1030,8 @@ export type $PlacePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     address: string | null
     notes: string | null
     tripId: string
+    googlePlaceId: string | null
+    coordsFetchedAt: Date | null
   }, ExtArgs["result"]["place"]>
   composites: {}
 }
@@ -1400,6 +1472,8 @@ export interface PlaceFieldRefs {
   readonly address: Prisma.FieldRef<"Place", 'String'>
   readonly notes: Prisma.FieldRef<"Place", 'String'>
   readonly tripId: Prisma.FieldRef<"Place", 'String'>
+  readonly googlePlaceId: Prisma.FieldRef<"Place", 'String'>
+  readonly coordsFetchedAt: Prisma.FieldRef<"Place", 'DateTime'>
 }
     
 

@@ -1,5 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getAuthenticatedUser } from '@/lib/auth';
+
+async function getRestaurant(id: string) {
+  return prisma.restaurant.findUnique({
+    where: { id },
+    include: { trip: true },
+  });
+}
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -12,15 +20,24 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       );
     }
 
-    const restaurant = await prisma.restaurant.findUnique({
-      where: { id },
-    });
+    const restaurant = await getRestaurant(id);
 
     if (!restaurant) {
       return NextResponse.json(
         { error: 'Restaurant not found' },
         { status: 404 }
       );
+    }
+
+    // Readable only when the trip is public or the caller is its owner
+    if (!restaurant.trip.isPublic) {
+      const user = await getAuthenticatedUser(request);
+      if (!user || restaurant.trip.userId !== user.id) {
+        return NextResponse.json(
+          { error: 'Access denied. This restaurant belongs to a private trip.' },
+          { status: 403 }
+        );
+      }
     }
 
     return NextResponse.json(restaurant);
@@ -37,10 +54,34 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const { id } = await params;
 
   try {
+    const user = await getAuthenticatedUser(request);
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Authentication required' },
+        { status: 401 }
+      );
+    }
+
     if (!id) {
       return NextResponse.json(
         { error: 'Restaurant ID is required' },
         { status: 400 }
+      );
+    }
+
+    const existing = await getRestaurant(id);
+
+    if (!existing) {
+      return NextResponse.json(
+        { error: 'Restaurant not found' },
+        { status: 404 }
+      );
+    }
+
+    if (existing.trip.userId !== user.id) {
+      return NextResponse.json(
+        { error: 'You do not have permission to update this restaurant' },
+        { status: 403 }
       );
     }
 
@@ -68,6 +109,14 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   const { id } = await params;
 
   try {
+    const user = await getAuthenticatedUser(request);
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Authentication required' },
+        { status: 401 }
+      );
+    }
+
     if (!id) {
       return NextResponse.json(
         { error: 'Restaurant ID is required' },
@@ -75,15 +124,20 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       );
     }
 
-    // Check if restaurant exists
-    const existingRestaurant = await prisma.restaurant.findUnique({
-      where: { id },
-    });
+    // Check if restaurant exists and belongs to the caller's trip
+    const existing = await getRestaurant(id);
 
-    if (!existingRestaurant) {
+    if (!existing) {
       return NextResponse.json(
         { error: 'Restaurant not found' },
         { status: 404 }
+      );
+    }
+
+    if (existing.trip.userId !== user.id) {
+      return NextResponse.json(
+        { error: 'You do not have permission to delete this restaurant' },
+        { status: 403 }
       );
     }
 
@@ -91,9 +145,9 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       where: { id },
     });
 
-    return NextResponse.json({ 
-      deleted: true, 
-      message: 'Restaurant deleted successfully' 
+    return NextResponse.json({
+      deleted: true,
+      message: 'Restaurant deleted successfully'
     });
   } catch (error) {
     console.error('Error deleting restaurant:', error);

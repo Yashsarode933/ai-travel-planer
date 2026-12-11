@@ -56,6 +56,8 @@ export type RestaurantMinAggregateOutputType = {
   address: string | null
   notes: string | null
   tripId: string | null
+  googlePlaceId: string | null
+  coordsFetchedAt: Date | null
 }
 
 export type RestaurantMaxAggregateOutputType = {
@@ -74,6 +76,8 @@ export type RestaurantMaxAggregateOutputType = {
   address: string | null
   notes: string | null
   tripId: string | null
+  googlePlaceId: string | null
+  coordsFetchedAt: Date | null
 }
 
 export type RestaurantCountAggregateOutputType = {
@@ -92,6 +96,8 @@ export type RestaurantCountAggregateOutputType = {
   address: number
   notes: number
   tripId: number
+  googlePlaceId: number
+  coordsFetchedAt: number
   _all: number
 }
 
@@ -126,6 +132,8 @@ export type RestaurantMinAggregateInputType = {
   address?: true
   notes?: true
   tripId?: true
+  googlePlaceId?: true
+  coordsFetchedAt?: true
 }
 
 export type RestaurantMaxAggregateInputType = {
@@ -144,6 +152,8 @@ export type RestaurantMaxAggregateInputType = {
   address?: true
   notes?: true
   tripId?: true
+  googlePlaceId?: true
+  coordsFetchedAt?: true
 }
 
 export type RestaurantCountAggregateInputType = {
@@ -162,6 +172,8 @@ export type RestaurantCountAggregateInputType = {
   address?: true
   notes?: true
   tripId?: true
+  googlePlaceId?: true
+  coordsFetchedAt?: true
   _all?: true
 }
 
@@ -267,6 +279,8 @@ export type RestaurantGroupByOutputType = {
   address: string | null
   notes: string | null
   tripId: string
+  googlePlaceId: string | null
+  coordsFetchedAt: Date | null
   _count: RestaurantCountAggregateOutputType | null
   _avg: RestaurantAvgAggregateOutputType | null
   _sum: RestaurantSumAggregateOutputType | null
@@ -308,6 +322,8 @@ export type RestaurantWhereInput = {
   address?: Prisma.StringNullableFilter<"Restaurant"> | string | null
   notes?: Prisma.StringNullableFilter<"Restaurant"> | string | null
   tripId?: Prisma.StringFilter<"Restaurant"> | string
+  googlePlaceId?: Prisma.StringNullableFilter<"Restaurant"> | string | null
+  coordsFetchedAt?: Prisma.DateTimeNullableFilter<"Restaurant"> | Date | string | null
   trip?: Prisma.XOR<Prisma.TripScalarRelationFilter, Prisma.TripWhereInput>
 }
 
@@ -327,6 +343,8 @@ export type RestaurantOrderByWithRelationInput = {
   address?: Prisma.SortOrderInput | Prisma.SortOrder
   notes?: Prisma.SortOrderInput | Prisma.SortOrder
   tripId?: Prisma.SortOrder
+  googlePlaceId?: Prisma.SortOrderInput | Prisma.SortOrder
+  coordsFetchedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   trip?: Prisma.TripOrderByWithRelationInput
 }
 
@@ -349,6 +367,8 @@ export type RestaurantWhereUniqueInput = Prisma.AtLeast<{
   address?: Prisma.StringNullableFilter<"Restaurant"> | string | null
   notes?: Prisma.StringNullableFilter<"Restaurant"> | string | null
   tripId?: Prisma.StringFilter<"Restaurant"> | string
+  googlePlaceId?: Prisma.StringNullableFilter<"Restaurant"> | string | null
+  coordsFetchedAt?: Prisma.DateTimeNullableFilter<"Restaurant"> | Date | string | null
   trip?: Prisma.XOR<Prisma.TripScalarRelationFilter, Prisma.TripWhereInput>
 }, "id">
 
@@ -368,6 +388,8 @@ export type RestaurantOrderByWithAggregationInput = {
   address?: Prisma.SortOrderInput | Prisma.SortOrder
   notes?: Prisma.SortOrderInput | Prisma.SortOrder
   tripId?: Prisma.SortOrder
+  googlePlaceId?: Prisma.SortOrderInput | Prisma.SortOrder
+  coordsFetchedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.RestaurantCountOrderByAggregateInput
   _avg?: Prisma.RestaurantAvgOrderByAggregateInput
   _max?: Prisma.RestaurantMaxOrderByAggregateInput
@@ -394,6 +416,8 @@ export type RestaurantScalarWhereWithAggregatesInput = {
   address?: Prisma.StringNullableWithAggregatesFilter<"Restaurant"> | string | null
   notes?: Prisma.StringNullableWithAggregatesFilter<"Restaurant"> | string | null
   tripId?: Prisma.StringWithAggregatesFilter<"Restaurant"> | string
+  googlePlaceId?: Prisma.StringNullableWithAggregatesFilter<"Restaurant"> | string | null
+  coordsFetchedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Restaurant"> | Date | string | null
 }
 
 export type RestaurantCreateInput = {
@@ -411,6 +435,8 @@ export type RestaurantCreateInput = {
   openingHours?: string | null
   address?: string | null
   notes?: string | null
+  googlePlaceId?: string | null
+  coordsFetchedAt?: Date | string | null
   trip: Prisma.TripCreateNestedOneWithoutRestaurantsInput
 }
 
@@ -430,6 +456,8 @@ export type RestaurantUncheckedCreateInput = {
   address?: string | null
   notes?: string | null
   tripId: string
+  googlePlaceId?: string | null
+  coordsFetchedAt?: Date | string | null
 }
 
 export type RestaurantUpdateInput = {
@@ -447,6 +475,8 @@ export type RestaurantUpdateInput = {
   openingHours?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googlePlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  coordsFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   trip?: Prisma.TripUpdateOneRequiredWithoutRestaurantsNestedInput
 }
 
@@ -466,6 +496,8 @@ export type RestaurantUncheckedUpdateInput = {
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tripId?: Prisma.StringFieldUpdateOperationsInput | string
+  googlePlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  coordsFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type RestaurantCreateManyInput = {
@@ -484,6 +516,8 @@ export type RestaurantCreateManyInput = {
   address?: string | null
   notes?: string | null
   tripId: string
+  googlePlaceId?: string | null
+  coordsFetchedAt?: Date | string | null
 }
 
 export type RestaurantUpdateManyMutationInput = {
@@ -501,6 +535,8 @@ export type RestaurantUpdateManyMutationInput = {
   openingHours?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googlePlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  coordsFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type RestaurantUncheckedUpdateManyInput = {
@@ -519,6 +555,8 @@ export type RestaurantUncheckedUpdateManyInput = {
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   tripId?: Prisma.StringFieldUpdateOperationsInput | string
+  googlePlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  coordsFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type RestaurantListRelationFilter = {
@@ -547,6 +585,8 @@ export type RestaurantCountOrderByAggregateInput = {
   address?: Prisma.SortOrder
   notes?: Prisma.SortOrder
   tripId?: Prisma.SortOrder
+  googlePlaceId?: Prisma.SortOrder
+  coordsFetchedAt?: Prisma.SortOrder
 }
 
 export type RestaurantAvgOrderByAggregateInput = {
@@ -572,6 +612,8 @@ export type RestaurantMaxOrderByAggregateInput = {
   address?: Prisma.SortOrder
   notes?: Prisma.SortOrder
   tripId?: Prisma.SortOrder
+  googlePlaceId?: Prisma.SortOrder
+  coordsFetchedAt?: Prisma.SortOrder
 }
 
 export type RestaurantMinOrderByAggregateInput = {
@@ -590,6 +632,8 @@ export type RestaurantMinOrderByAggregateInput = {
   address?: Prisma.SortOrder
   notes?: Prisma.SortOrder
   tripId?: Prisma.SortOrder
+  googlePlaceId?: Prisma.SortOrder
+  coordsFetchedAt?: Prisma.SortOrder
 }
 
 export type RestaurantSumOrderByAggregateInput = {
@@ -664,6 +708,8 @@ export type RestaurantCreateWithoutTripInput = {
   openingHours?: string | null
   address?: string | null
   notes?: string | null
+  googlePlaceId?: string | null
+  coordsFetchedAt?: Date | string | null
 }
 
 export type RestaurantUncheckedCreateWithoutTripInput = {
@@ -681,6 +727,8 @@ export type RestaurantUncheckedCreateWithoutTripInput = {
   openingHours?: string | null
   address?: string | null
   notes?: string | null
+  googlePlaceId?: string | null
+  coordsFetchedAt?: Date | string | null
 }
 
 export type RestaurantCreateOrConnectWithoutTripInput = {
@@ -727,6 +775,8 @@ export type RestaurantScalarWhereInput = {
   address?: Prisma.StringNullableFilter<"Restaurant"> | string | null
   notes?: Prisma.StringNullableFilter<"Restaurant"> | string | null
   tripId?: Prisma.StringFilter<"Restaurant"> | string
+  googlePlaceId?: Prisma.StringNullableFilter<"Restaurant"> | string | null
+  coordsFetchedAt?: Prisma.DateTimeNullableFilter<"Restaurant"> | Date | string | null
 }
 
 export type RestaurantCreateManyTripInput = {
@@ -744,6 +794,8 @@ export type RestaurantCreateManyTripInput = {
   openingHours?: string | null
   address?: string | null
   notes?: string | null
+  googlePlaceId?: string | null
+  coordsFetchedAt?: Date | string | null
 }
 
 export type RestaurantUpdateWithoutTripInput = {
@@ -761,6 +813,8 @@ export type RestaurantUpdateWithoutTripInput = {
   openingHours?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googlePlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  coordsFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type RestaurantUncheckedUpdateWithoutTripInput = {
@@ -778,6 +832,8 @@ export type RestaurantUncheckedUpdateWithoutTripInput = {
   openingHours?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googlePlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  coordsFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type RestaurantUncheckedUpdateManyWithoutTripInput = {
@@ -795,6 +851,8 @@ export type RestaurantUncheckedUpdateManyWithoutTripInput = {
   openingHours?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googlePlaceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  coordsFetchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 
@@ -815,6 +873,8 @@ export type RestaurantSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   address?: boolean
   notes?: boolean
   tripId?: boolean
+  googlePlaceId?: boolean
+  coordsFetchedAt?: boolean
   trip?: boolean | Prisma.TripDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["restaurant"]>
 
@@ -834,6 +894,8 @@ export type RestaurantSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   address?: boolean
   notes?: boolean
   tripId?: boolean
+  googlePlaceId?: boolean
+  coordsFetchedAt?: boolean
   trip?: boolean | Prisma.TripDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["restaurant"]>
 
@@ -853,6 +915,8 @@ export type RestaurantSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   address?: boolean
   notes?: boolean
   tripId?: boolean
+  googlePlaceId?: boolean
+  coordsFetchedAt?: boolean
   trip?: boolean | Prisma.TripDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["restaurant"]>
 
@@ -872,9 +936,11 @@ export type RestaurantSelectScalar = {
   address?: boolean
   notes?: boolean
   tripId?: boolean
+  googlePlaceId?: boolean
+  coordsFetchedAt?: boolean
 }
 
-export type RestaurantOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "cuisine" | "description" | "priceRange" | "mealType" | "rating" | "reviewCount" | "lat" | "lng" | "photoRef" | "openingHours" | "address" | "notes" | "tripId", ExtArgs["result"]["restaurant"]>
+export type RestaurantOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "cuisine" | "description" | "priceRange" | "mealType" | "rating" | "reviewCount" | "lat" | "lng" | "photoRef" | "openingHours" | "address" | "notes" | "tripId" | "googlePlaceId" | "coordsFetchedAt", ExtArgs["result"]["restaurant"]>
 export type RestaurantInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   trip?: boolean | Prisma.TripDefaultArgs<ExtArgs>
 }
@@ -906,6 +972,8 @@ export type $RestaurantPayload<ExtArgs extends runtime.Types.Extensions.Internal
     address: string | null
     notes: string | null
     tripId: string
+    googlePlaceId: string | null
+    coordsFetchedAt: Date | null
   }, ExtArgs["result"]["restaurant"]>
   composites: {}
 }
@@ -1345,6 +1413,8 @@ export interface RestaurantFieldRefs {
   readonly address: Prisma.FieldRef<"Restaurant", 'String'>
   readonly notes: Prisma.FieldRef<"Restaurant", 'String'>
   readonly tripId: Prisma.FieldRef<"Restaurant", 'String'>
+  readonly googlePlaceId: Prisma.FieldRef<"Restaurant", 'String'>
+  readonly coordsFetchedAt: Prisma.FieldRef<"Restaurant", 'DateTime'>
 }
     
 

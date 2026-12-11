@@ -38,7 +38,7 @@ export type TripSumAggregateOutputType = {
 
 export type TripMinAggregateOutputType = {
   id: string | null
-  destination: string | null
+  destinations: string | null
   budgetTier: $Enums.BudgetTier | null
   days: number | null
   interests: string | null
@@ -55,7 +55,7 @@ export type TripMinAggregateOutputType = {
 
 export type TripMaxAggregateOutputType = {
   id: string | null
-  destination: string | null
+  destinations: string | null
   budgetTier: $Enums.BudgetTier | null
   days: number | null
   interests: string | null
@@ -72,7 +72,7 @@ export type TripMaxAggregateOutputType = {
 
 export type TripCountAggregateOutputType = {
   id: number
-  destination: number
+  destinations: number
   budgetTier: number
   days: number
   interests: number
@@ -101,7 +101,7 @@ export type TripSumAggregateInputType = {
 
 export type TripMinAggregateInputType = {
   id?: true
-  destination?: true
+  destinations?: true
   budgetTier?: true
   days?: true
   interests?: true
@@ -118,7 +118,7 @@ export type TripMinAggregateInputType = {
 
 export type TripMaxAggregateInputType = {
   id?: true
-  destination?: true
+  destinations?: true
   budgetTier?: true
   days?: true
   interests?: true
@@ -135,7 +135,7 @@ export type TripMaxAggregateInputType = {
 
 export type TripCountAggregateInputType = {
   id?: true
-  destination?: true
+  destinations?: true
   budgetTier?: true
   days?: true
   interests?: true
@@ -239,7 +239,7 @@ export type TripGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
 
 export type TripGroupByOutputType = {
   id: string
-  destination: string
+  destinations: string | null
   budgetTier: $Enums.BudgetTier
   days: number
   interests: string | null
@@ -279,7 +279,7 @@ export type TripWhereInput = {
   OR?: Prisma.TripWhereInput[]
   NOT?: Prisma.TripWhereInput | Prisma.TripWhereInput[]
   id?: Prisma.StringFilter<"Trip"> | string
-  destination?: Prisma.StringFilter<"Trip"> | string
+  destinations?: Prisma.StringNullableFilter<"Trip"> | string | null
   budgetTier?: Prisma.EnumBudgetTierFilter<"Trip"> | $Enums.BudgetTier
   days?: Prisma.IntFilter<"Trip"> | number
   interests?: Prisma.StringNullableFilter<"Trip"> | string | null
@@ -300,7 +300,7 @@ export type TripWhereInput = {
 
 export type TripOrderByWithRelationInput = {
   id?: Prisma.SortOrder
-  destination?: Prisma.SortOrder
+  destinations?: Prisma.SortOrderInput | Prisma.SortOrder
   budgetTier?: Prisma.SortOrder
   days?: Prisma.SortOrder
   interests?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -325,7 +325,7 @@ export type TripWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.TripWhereInput | Prisma.TripWhereInput[]
   OR?: Prisma.TripWhereInput[]
   NOT?: Prisma.TripWhereInput | Prisma.TripWhereInput[]
-  destination?: Prisma.StringFilter<"Trip"> | string
+  destinations?: Prisma.StringNullableFilter<"Trip"> | string | null
   budgetTier?: Prisma.EnumBudgetTierFilter<"Trip"> | $Enums.BudgetTier
   days?: Prisma.IntFilter<"Trip"> | number
   interests?: Prisma.StringNullableFilter<"Trip"> | string | null
@@ -345,7 +345,7 @@ export type TripWhereUniqueInput = Prisma.AtLeast<{
 
 export type TripOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
-  destination?: Prisma.SortOrder
+  destinations?: Prisma.SortOrderInput | Prisma.SortOrder
   budgetTier?: Prisma.SortOrder
   days?: Prisma.SortOrder
   interests?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -370,7 +370,7 @@ export type TripScalarWhereWithAggregatesInput = {
   OR?: Prisma.TripScalarWhereWithAggregatesInput[]
   NOT?: Prisma.TripScalarWhereWithAggregatesInput | Prisma.TripScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"Trip"> | string
-  destination?: Prisma.StringWithAggregatesFilter<"Trip"> | string
+  destinations?: Prisma.StringNullableWithAggregatesFilter<"Trip"> | string | null
   budgetTier?: Prisma.EnumBudgetTierWithAggregatesFilter<"Trip"> | $Enums.BudgetTier
   days?: Prisma.IntWithAggregatesFilter<"Trip"> | number
   interests?: Prisma.StringNullableWithAggregatesFilter<"Trip"> | string | null
@@ -387,7 +387,7 @@ export type TripScalarWhereWithAggregatesInput = {
 
 export type TripCreateInput = {
   id?: string
-  destination: string
+  destinations?: string | null
   budgetTier: $Enums.BudgetTier
   days: number
   interests?: string | null
@@ -407,7 +407,7 @@ export type TripCreateInput = {
 
 export type TripUncheckedCreateInput = {
   id?: string
-  destination: string
+  destinations?: string | null
   budgetTier: $Enums.BudgetTier
   days: number
   interests?: string | null
@@ -427,7 +427,7 @@ export type TripUncheckedCreateInput = {
 
 export type TripUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  destination?: Prisma.StringFieldUpdateOperationsInput | string
+  destinations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   budgetTier?: Prisma.EnumBudgetTierFieldUpdateOperationsInput | $Enums.BudgetTier
   days?: Prisma.IntFieldUpdateOperationsInput | number
   interests?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -447,7 +447,7 @@ export type TripUpdateInput = {
 
 export type TripUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  destination?: Prisma.StringFieldUpdateOperationsInput | string
+  destinations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   budgetTier?: Prisma.EnumBudgetTierFieldUpdateOperationsInput | $Enums.BudgetTier
   days?: Prisma.IntFieldUpdateOperationsInput | number
   interests?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -467,7 +467,7 @@ export type TripUncheckedUpdateInput = {
 
 export type TripCreateManyInput = {
   id?: string
-  destination: string
+  destinations?: string | null
   budgetTier: $Enums.BudgetTier
   days: number
   interests?: string | null
@@ -484,7 +484,7 @@ export type TripCreateManyInput = {
 
 export type TripUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  destination?: Prisma.StringFieldUpdateOperationsInput | string
+  destinations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   budgetTier?: Prisma.EnumBudgetTierFieldUpdateOperationsInput | $Enums.BudgetTier
   days?: Prisma.IntFieldUpdateOperationsInput | number
   interests?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -500,7 +500,7 @@ export type TripUpdateManyMutationInput = {
 
 export type TripUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  destination?: Prisma.StringFieldUpdateOperationsInput | string
+  destinations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   budgetTier?: Prisma.EnumBudgetTierFieldUpdateOperationsInput | $Enums.BudgetTier
   days?: Prisma.IntFieldUpdateOperationsInput | number
   interests?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -517,7 +517,7 @@ export type TripUncheckedUpdateManyInput = {
 
 export type TripCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  destination?: Prisma.SortOrder
+  destinations?: Prisma.SortOrder
   budgetTier?: Prisma.SortOrder
   days?: Prisma.SortOrder
   interests?: Prisma.SortOrder
@@ -539,7 +539,7 @@ export type TripAvgOrderByAggregateInput = {
 
 export type TripMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  destination?: Prisma.SortOrder
+  destinations?: Prisma.SortOrder
   budgetTier?: Prisma.SortOrder
   days?: Prisma.SortOrder
   interests?: Prisma.SortOrder
@@ -556,7 +556,7 @@ export type TripMaxOrderByAggregateInput = {
 
 export type TripMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  destination?: Prisma.SortOrder
+  destinations?: Prisma.SortOrder
   budgetTier?: Prisma.SortOrder
   days?: Prisma.SortOrder
   interests?: Prisma.SortOrder
@@ -595,6 +595,10 @@ export type StringFieldUpdateOperationsInput = {
   set?: string
 }
 
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
+}
+
 export type EnumBudgetTierFieldUpdateOperationsInput = {
   set?: $Enums.BudgetTier
 }
@@ -605,10 +609,6 @@ export type IntFieldUpdateOperationsInput = {
   decrement?: number
   multiply?: number
   divide?: number
-}
-
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
 }
 
 export type FloatFieldUpdateOperationsInput = {
@@ -713,7 +713,7 @@ export type TripUpdateOneRequiredWithoutItineraryNestedInput = {
 
 export type TripCreateWithoutUserInput = {
   id?: string
-  destination: string
+  destinations?: string | null
   budgetTier: $Enums.BudgetTier
   days: number
   interests?: string | null
@@ -732,7 +732,7 @@ export type TripCreateWithoutUserInput = {
 
 export type TripUncheckedCreateWithoutUserInput = {
   id?: string
-  destination: string
+  destinations?: string | null
   budgetTier: $Enums.BudgetTier
   days: number
   interests?: string | null
@@ -779,7 +779,7 @@ export type TripScalarWhereInput = {
   OR?: Prisma.TripScalarWhereInput[]
   NOT?: Prisma.TripScalarWhereInput | Prisma.TripScalarWhereInput[]
   id?: Prisma.StringFilter<"Trip"> | string
-  destination?: Prisma.StringFilter<"Trip"> | string
+  destinations?: Prisma.StringNullableFilter<"Trip"> | string | null
   budgetTier?: Prisma.EnumBudgetTierFilter<"Trip"> | $Enums.BudgetTier
   days?: Prisma.IntFilter<"Trip"> | number
   interests?: Prisma.StringNullableFilter<"Trip"> | string | null
@@ -796,7 +796,7 @@ export type TripScalarWhereInput = {
 
 export type TripCreateWithoutPlacesInput = {
   id?: string
-  destination: string
+  destinations?: string | null
   budgetTier: $Enums.BudgetTier
   days: number
   interests?: string | null
@@ -815,7 +815,7 @@ export type TripCreateWithoutPlacesInput = {
 
 export type TripUncheckedCreateWithoutPlacesInput = {
   id?: string
-  destination: string
+  destinations?: string | null
   budgetTier: $Enums.BudgetTier
   days: number
   interests?: string | null
@@ -850,7 +850,7 @@ export type TripUpdateToOneWithWhereWithoutPlacesInput = {
 
 export type TripUpdateWithoutPlacesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  destination?: Prisma.StringFieldUpdateOperationsInput | string
+  destinations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   budgetTier?: Prisma.EnumBudgetTierFieldUpdateOperationsInput | $Enums.BudgetTier
   days?: Prisma.IntFieldUpdateOperationsInput | number
   interests?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -869,7 +869,7 @@ export type TripUpdateWithoutPlacesInput = {
 
 export type TripUncheckedUpdateWithoutPlacesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  destination?: Prisma.StringFieldUpdateOperationsInput | string
+  destinations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   budgetTier?: Prisma.EnumBudgetTierFieldUpdateOperationsInput | $Enums.BudgetTier
   days?: Prisma.IntFieldUpdateOperationsInput | number
   interests?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -888,7 +888,7 @@ export type TripUncheckedUpdateWithoutPlacesInput = {
 
 export type TripCreateWithoutRestaurantsInput = {
   id?: string
-  destination: string
+  destinations?: string | null
   budgetTier: $Enums.BudgetTier
   days: number
   interests?: string | null
@@ -907,7 +907,7 @@ export type TripCreateWithoutRestaurantsInput = {
 
 export type TripUncheckedCreateWithoutRestaurantsInput = {
   id?: string
-  destination: string
+  destinations?: string | null
   budgetTier: $Enums.BudgetTier
   days: number
   interests?: string | null
@@ -942,7 +942,7 @@ export type TripUpdateToOneWithWhereWithoutRestaurantsInput = {
 
 export type TripUpdateWithoutRestaurantsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  destination?: Prisma.StringFieldUpdateOperationsInput | string
+  destinations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   budgetTier?: Prisma.EnumBudgetTierFieldUpdateOperationsInput | $Enums.BudgetTier
   days?: Prisma.IntFieldUpdateOperationsInput | number
   interests?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -961,7 +961,7 @@ export type TripUpdateWithoutRestaurantsInput = {
 
 export type TripUncheckedUpdateWithoutRestaurantsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  destination?: Prisma.StringFieldUpdateOperationsInput | string
+  destinations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   budgetTier?: Prisma.EnumBudgetTierFieldUpdateOperationsInput | $Enums.BudgetTier
   days?: Prisma.IntFieldUpdateOperationsInput | number
   interests?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -980,7 +980,7 @@ export type TripUncheckedUpdateWithoutRestaurantsInput = {
 
 export type TripCreateWithoutItineraryInput = {
   id?: string
-  destination: string
+  destinations?: string | null
   budgetTier: $Enums.BudgetTier
   days: number
   interests?: string | null
@@ -999,7 +999,7 @@ export type TripCreateWithoutItineraryInput = {
 
 export type TripUncheckedCreateWithoutItineraryInput = {
   id?: string
-  destination: string
+  destinations?: string | null
   budgetTier: $Enums.BudgetTier
   days: number
   interests?: string | null
@@ -1034,7 +1034,7 @@ export type TripUpdateToOneWithWhereWithoutItineraryInput = {
 
 export type TripUpdateWithoutItineraryInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  destination?: Prisma.StringFieldUpdateOperationsInput | string
+  destinations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   budgetTier?: Prisma.EnumBudgetTierFieldUpdateOperationsInput | $Enums.BudgetTier
   days?: Prisma.IntFieldUpdateOperationsInput | number
   interests?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1053,7 +1053,7 @@ export type TripUpdateWithoutItineraryInput = {
 
 export type TripUncheckedUpdateWithoutItineraryInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  destination?: Prisma.StringFieldUpdateOperationsInput | string
+  destinations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   budgetTier?: Prisma.EnumBudgetTierFieldUpdateOperationsInput | $Enums.BudgetTier
   days?: Prisma.IntFieldUpdateOperationsInput | number
   interests?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1072,7 +1072,7 @@ export type TripUncheckedUpdateWithoutItineraryInput = {
 
 export type TripCreateManyUserInput = {
   id?: string
-  destination: string
+  destinations?: string | null
   budgetTier: $Enums.BudgetTier
   days: number
   interests?: string | null
@@ -1088,7 +1088,7 @@ export type TripCreateManyUserInput = {
 
 export type TripUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  destination?: Prisma.StringFieldUpdateOperationsInput | string
+  destinations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   budgetTier?: Prisma.EnumBudgetTierFieldUpdateOperationsInput | $Enums.BudgetTier
   days?: Prisma.IntFieldUpdateOperationsInput | number
   interests?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1107,7 +1107,7 @@ export type TripUpdateWithoutUserInput = {
 
 export type TripUncheckedUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  destination?: Prisma.StringFieldUpdateOperationsInput | string
+  destinations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   budgetTier?: Prisma.EnumBudgetTierFieldUpdateOperationsInput | $Enums.BudgetTier
   days?: Prisma.IntFieldUpdateOperationsInput | number
   interests?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1126,7 +1126,7 @@ export type TripUncheckedUpdateWithoutUserInput = {
 
 export type TripUncheckedUpdateManyWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  destination?: Prisma.StringFieldUpdateOperationsInput | string
+  destinations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   budgetTier?: Prisma.EnumBudgetTierFieldUpdateOperationsInput | $Enums.BudgetTier
   days?: Prisma.IntFieldUpdateOperationsInput | number
   interests?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1191,7 +1191,7 @@ export type TripCountOutputTypeCountItineraryArgs<ExtArgs extends runtime.Types.
 
 export type TripSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  destination?: boolean
+  destinations?: boolean
   budgetTier?: boolean
   days?: boolean
   interests?: boolean
@@ -1213,7 +1213,7 @@ export type TripSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
 
 export type TripSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  destination?: boolean
+  destinations?: boolean
   budgetTier?: boolean
   days?: boolean
   interests?: boolean
@@ -1231,7 +1231,7 @@ export type TripSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
 
 export type TripSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  destination?: boolean
+  destinations?: boolean
   budgetTier?: boolean
   days?: boolean
   interests?: boolean
@@ -1249,7 +1249,7 @@ export type TripSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
 
 export type TripSelectScalar = {
   id?: boolean
-  destination?: boolean
+  destinations?: boolean
   budgetTier?: boolean
   days?: boolean
   interests?: boolean
@@ -1264,7 +1264,7 @@ export type TripSelectScalar = {
   userId?: boolean
 }
 
-export type TripOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "destination" | "budgetTier" | "days" | "interests" | "travelDates" | "currency" | "totalEstimatedCost" | "shareToken" | "isPublic" | "notes" | "createdAt" | "updatedAt" | "userId", ExtArgs["result"]["trip"]>
+export type TripOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "destinations" | "budgetTier" | "days" | "interests" | "travelDates" | "currency" | "totalEstimatedCost" | "shareToken" | "isPublic" | "notes" | "createdAt" | "updatedAt" | "userId", ExtArgs["result"]["trip"]>
 export type TripInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.Trip$userArgs<ExtArgs>
   places?: boolean | Prisma.Trip$placesArgs<ExtArgs>
@@ -1289,7 +1289,7 @@ export type $TripPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
-    destination: string
+    destinations: string | null
     budgetTier: $Enums.BudgetTier
     days: number
     interests: string | null
@@ -1730,7 +1730,7 @@ export interface Prisma__TripClient<T, Null = never, ExtArgs extends runtime.Typ
  */
 export interface TripFieldRefs {
   readonly id: Prisma.FieldRef<"Trip", 'String'>
-  readonly destination: Prisma.FieldRef<"Trip", 'String'>
+  readonly destinations: Prisma.FieldRef<"Trip", 'String'>
   readonly budgetTier: Prisma.FieldRef<"Trip", 'BudgetTier'>
   readonly days: Prisma.FieldRef<"Trip", 'Int'>
   readonly interests: Prisma.FieldRef<"Trip", 'String'>

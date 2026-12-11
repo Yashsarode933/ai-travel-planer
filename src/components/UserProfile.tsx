@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useAuth } from '@/stores/auth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { User, LogOut } from 'lucide-react';
@@ -16,19 +17,21 @@ interface UserSession {
 
 export function UserProfile({ session }: { session: UserSession | null }) {
   const [loading, setLoading] = useState(false);
+  const logout = useAuth((state) => state.logout);
 
   const handleLogout = async () => {
     setLoading(true);
     try {
-      // Clear local token
-      localStorage.removeItem('token');
-      // Clear any cookies or local storage related to auth
-      document.cookie = 'token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
-      window.location.reload();
+      // Call the API to clear the httpOnly cookie
+      await fetch('/api/auth', { method: 'DELETE' });
     } catch (error) {
-      console.error('Logout error:', error);
+      console.error('Logout API error:', error);
     } finally {
+      // Use the store's logout (clears state + localStorage)
+      logout();
       setLoading(false);
+      // Reload to reflect unauthenticated state
+      window.location.reload();
     }
   };
 

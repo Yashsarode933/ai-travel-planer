@@ -8,8 +8,8 @@ A full-stack web app that lets users input a destination, budget, and trip prefe
 - **Destination Search**: Autocomplete powered by Google Places API
 - **Budget Selection**: Choose from Budget, Mid-range, or Luxury tiers
 - **AI-Generated Itineraries**: OpenAI GPT-4o or compatible models generate realistic travel plans
-- **Places Enrichment**: Google Places API enriches AI output with real photos, ratings, and coordinates
-- **Interactive Map**: Visualizes all trip locations on a Google Map
+- **Places Enrichment**: Google Places API (New) enriches AI output with real photos, ratings, and coordinates — quota-safe with in-app usage guards
+- **Interactive Map**: Visualizes all trip locations on a Google Map (lazy-loaded, singleton instance)
 - **Trip Summary**: Displays destination, dates, budget, and estimated costs
 - **Save & Share**: Save trips to database (optional) or browser storage, share with friends via link
 - **Export**: Export itineraries as PDF
@@ -97,16 +97,34 @@ npm run dev
 2. Create an API key
 3. Add it to `.env.local` as `OPENAI_API_KEY`
 
-#### Google Maps API Key
+### API Keys Setup
+
+#### OpenAI API Key
+1. Go to [platform.openai.com](https://platform.openai.com)
+2. Create an API key
+3. Add it to `.env.local` as `OPENAI_API_KEY`
+
+#### Google Maps API Keys (Two Keys Required)
+
+**Server Key** (`GOOGLE_MAPS_SERVER_API_KEY`):
+- Used ONLY by server route handlers (autocomplete, place details, text search, photo proxy)
+- **Restrict by IP address** (your deployment IP) in Cloud Console
+- Enable **Places API (New)** only
+
+**Browser Key** (`NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_API_KEY`):
+- Used ONLY to load the Maps JavaScript API for the interactive map
+- **Restrict by HTTP referrer** (your domain)
+- Enable **Maps JavaScript API** only
+
+> **Never mix these keys.** The server key must never reach the browser; the browser key must never call Places API endpoints.
+
 1. Go to [console.cloud.google.com](https://console.cloud.google.com)
 2. Create a new project (or select existing)
 3. Enable the following APIs:
    - Maps JavaScript API
-   - Places API
-   - Geocoding API
-4. Create an API key
-5. Restrict the key to your domain (optional but recommended)
-6. Add both keys to `.env.local`
+   - Places API (New)  — **not** the legacy Places API
+3. Create two API keys with the restrictions above
+4. Add both keys to `.env.local`
 
 ### Switching AI Providers
 
@@ -144,45 +162,56 @@ OPENAI_MODEL="gpt-3.5-turbo"
 ```
 src/
 ├── app/
-│   ├── page.tsx              # Landing page with trip form
-│   ├── dashboard/page.tsx    # User trips dashboard
-│   ├── shared/[token]/page.tsx # Public shared trip view
-│   ├── trip/[id]/page.tsx    # Trip results page
+│   ├── page.tsx                      # Landing page with trip form
+│   ├── dashboard/page.tsx            # User trips dashboard
+│   ├── shared/[token]/page.tsx       # Public shared trip view
+│   ├── trip/[id]/page.tsx            # Trip results page
 │   ├── api/
-│   │   ├── generate-trip/route.ts
-│   │   ├── enrich-places/route.ts
-│   │   ├── auth/route.ts     # User authentication (signup, login, verify)
+│   │   ├── generate-trip/route.ts    # AI trip generation + initial enrichment
+│   │   ├── enrich-places/route.ts    # Batch enrichment (deduped, capped, concurrent)
+│   │   ├── places/
+│   │   │   ├── autocomplete/route.ts # Destination autocomplete (Places API New)
+│   │   │   ├── details/route.ts      # Place details + coords (closes session)
+│   │   │   └── photo/route.ts        # Photo proxy (302 → signed Google URI)
+│   │   ├── auth/route.ts             # User authentication (signup, login, verify)
 │   │   └── trip/
 │   │       ├── save/route.ts
-│   │       ├── share/route.ts # Share trip links
+│   │       ├── share/route.ts        # Share trip links
 │   │       └── [id]/route.ts
 │   └── layout.tsx
 ├── components/
-│   ├── TripInputForm.tsx     # Main input form with destination, budget, days
-│   ├── BudgetSelector.tsx    # Budget tier selection with visual cards
-│   ├── DestinationAutocomplete.tsx # Google Places autocomplete
-│   ├── TripMap.tsx           # Interactive Google Maps display
-│   ├── PlaceCard.tsx         # Individual place card
-│   ├── RestaurantCard.tsx    # Individual restaurant card
-│   ├── ItineraryDay.tsx      # Day-by-day itinerary display
-│   ├── LoadingState.tsx      # Loading animations and progress
-│   ├── ExpenseSummary.tsx    # Cost breakdown summary
-│   ├── TripSummary.tsx       # Trip summary card
-│   ├── UserProfile.tsx       # User profile display
-│   ├── theme-provider.tsx    # Theme provider for dark/light mode
-│   └── ui/                   # shadcn/ui component library
+│   ├── TripInputForm.tsx             # Main input form with multi-destination support
+│   ├── BudgetSelector.tsx            # Budget tier selection with visual cards
+│   ├── DestinationAutocomplete.tsx   # Server-backed autocomplete (session tokens)
+│   ├── TripMap.tsx                   # Singleton Google Maps (one instance per page)
+│   ├── PlaceCard.tsx                 # Individual place card (lazy photos, attribution)
+│   ├── RestaurantCard.tsx            # Individual restaurant card (lazy photos, attribution)
+│   ├── EnrichedCard.tsx              # IntersectionObserver wrapper for lazy enrichment
+│   ├── ItineraryDay.tsx              # Day-by-day itinerary display
+│   ├── LoadingState.tsx              # Loading animations and progress
+│   ├── ExpenseSummary.tsx            # Cost breakdown summary
+│   ├── TripSummary.tsx               # Trip summary card (multi-destination)
+│   ├── UserProfile.tsx               # User profile display
+│   ├── theme-provider.tsx            # Theme provider for dark/light mode
+│   └── ui/                           # shadcn/ui component library
 ├── lib/
-│   ├── openai.ts             # AI generation logic (supports OpenAI & Groq)
-│   ├── googlePlaces.ts       # Google Maps API helpers
-│   ├── schema.ts             # Zod validation schemas
-│   ├── types.ts              # TypeScript types
-│   ├── auth.ts               # Authentication utilities
-│   ├── prisma.ts             # Prisma client singleton
-│   └── utils.ts              # Utility functions
+│   ├── openai.ts                     # AI generation logic (OpenAI & Groq)
+│   ├── googlePlacesNew.ts            # Places API (New) client — server only
+│   ├── enrichPlaces.ts               # Shared enrichment orchestration (dedupe, cap, merge)
+│   ├── placesUsage.ts                # In-app usage guard (monthly + daily per SKU, FAIL CLOSED)
+│   ├── schema.ts                     # Zod validation schemas
+│   ├── types.ts                      # TypeScript types (EnrichedData, EnrichmentStatus)
+│   ├── auth.ts                       # Authentication utilities
+│   ├── prisma.ts                     # Prisma client singleton
+│   ├── pdfExport.ts                  # PDF generation
+│   └── utils.ts                      # Utility functions
+├── hooks/
+│   ├── useAuth.ts                    # Zustand auth state store
+│   └── useLazyEnrichment.ts          # Per-visible-card lazy enrichment hook
 ├── stores/
-│   └── auth.ts               # Zustand auth state store
+│   └── auth.ts                       # Zustand auth state store
 └── generated/
-    └── prisma/               # Prisma client (generated)
+    └── prisma/                       # Prisma client (generated)
 ```
 
 ## UI Design
@@ -202,20 +231,27 @@ The application features a modern, professional UI with:
 | Endpoint | Method | Description |
 |----------|--------|-------------|
 | `/api/generate-trip` | POST | Generate a trip plan |
-| `/api/enrich-places` | POST | Enrich places with Google Maps data |
+| `/api/enrich-places` | POST | Enrich places with Google Places API (New) data |
+| `/api/places/autocomplete` | POST | Destination autocomplete (Places API New) |
+| `/api/places/details` | POST | Get destination coordinates (closes autocomplete session) |
+| `/api/places/photo` | GET | Photo proxy (302 → signed Google URI) |
 | `/api/auth` | POST | User signup/login |
 | `/api/auth/verify` | PUT | Verify JWT token |
 | `/api/trip/save` | POST | Save a trip to database |
 | `/api/trip/[id]` | GET | Fetch a saved trip |
 | `/api/trip/share` | POST | Generate shareable link for a trip |
+| `/api/trip/shared/[token]` | GET | Fetch a public shared trip |
 
 ## Database Schema
 
 The Prisma schema defines:
-- `Trip` - Main trip entity with destination, budget, dates
-- `Place` - Places to visit with coordinates and ratings
-- `Restaurant` - Restaurants with cuisine type and price range
+- `Trip` - Main trip entity with destination(s), budget, dates
+- `Place` - Places to visit with **stored** Google Place ID + confirmed coords; ratings/photos re-fetched live
+- `Restaurant` - Restaurants with cuisine type, price range, **stored** Google Place ID + confirmed coords
 - `Itinerary` - Day-by-day schedule
+- `ApiUsage` - In-app usage guard counters (monthly + daily per SKU)
+
+> See [docs/places-usage.md](docs/places-usage.md) for the full billable-call map, SKU-to-field-mask mapping, and persistence rules.
 
 ## Deployment
 

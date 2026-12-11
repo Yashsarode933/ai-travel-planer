@@ -16,13 +16,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 interface TripPreview {
   id: string;
   destination: string;
+  destinations?: string[];
   budgetTier: string;
   days: number;
   currency: string;
   totalEstimatedCost: number;
   createdAt: string;
-  places?: Array<{ name: string; category: string; rating?: number; photoRef?: string }>;
-  restaurants?: Array<{ name: string; cuisine: string; priceRange?: string }>;
+  places?: Array<{ name: string; category: string; googlePlaceId?: string }>;
+  restaurants?: Array<{ name: string; cuisine: string; priceRange?: string; googlePlaceId?: string }>;
 }
 
 interface TripDashboardProps {
@@ -47,18 +48,30 @@ export function TripDashboard({ initialTrips = [] }: TripDashboardProps) {
       return;
     }
 
-    // Load user's trips from localStorage or API
+    // Load user's trips from API first, falling back to localStorage
     const loadTrips = async () => {
       setLoading(true);
       try {
-        // Try to fetch from localStorage first
         const savedTrips = JSON.parse(localStorage.getItem('savedTrips') || '[]');
-        
-        // Filter to only user's trips
-        const userTrips = savedTrips.filter((t: TripPreview) => !t.id.startsWith('temp_'));
-        setTrips(userTrips);
+        const localFallback = savedTrips.filter((t: TripPreview) => !t.id.startsWith('temp_'));
+
+        if (user?.id) {
+          const res = await fetch(`/api/trip?userId=${user.id}`);
+          if (res.ok) {
+            const data = await res.json();
+            setTrips(data);
+            return;
+          }
+        }
+        setTrips(localFallback);
       } catch (error) {
         console.error('Error loading trips:', error);
+        try {
+          const savedTrips = JSON.parse(localStorage.getItem('savedTrips') || '[]');
+          setTrips(savedTrips.filter((t: TripPreview) => !t.id.startsWith('temp_')));
+        } catch {
+          setTrips([]);
+        }
       } finally {
         setLoading(false);
       }
@@ -219,22 +232,9 @@ export function TripDashboard({ initialTrips = [] }: TripDashboardProps) {
                     <Card className="hover:shadow-xl transition-all duration-300 border-border bg-card">
                       <CardHeader className="p-0">
                         <div className="relative aspect-[16/9]">
-                          {trip.places?.[0]?.name ? (
-                            <Image
-                              src={`https://maps.googleapis.com/maps/api/place/photo?maxwidth=800&photoreference=${trip.places[0].photoRef}&key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_API_KEY}`}
-                              alt={trip.destination}
-                              fill
-                              sizes="(max-width: 768px) 100vw, 400px"
-                              className="object-cover group-hover:scale-105 transition-transform"
-                              onError={(e) => {
-                                (e.target as HTMLImageElement).src = '/placeholder.png';
-                              }}
-                            />
-                          ) : (
-                            <div className="flex items-center justify-center h-full bg-gradient-to-br from-blue-50 to-emerald-50">
-                              <MapPin className="h-8 w-8 text-blue-500" />
-                            </div>
-                          )}
+                          <div className="flex items-center justify-center h-full bg-gradient-to-br from-blue-50 to-emerald-50 dark:from-blue-900/20 dark:to-emerald-900/20">
+                            <MapPin className="h-8 w-8 text-blue-500" />
+                          </div>
                         </div>
                       </CardHeader>
                       <CardContent className="pt-4">
@@ -265,22 +265,9 @@ export function TripDashboard({ initialTrips = [] }: TripDashboardProps) {
                       <Card className="hover:shadow-xl transition-all duration-300 border-border bg-card">
                         <CardHeader className="p-0">
                           <div className="relative aspect-[16/9]">
-                            {trip.places?.[0]?.name ? (
-                              <Image
-                                src={`https://maps.googleapis.com/maps/api/place/photo?maxwidth=800&photoreference=${trip.places[0].photoRef}&key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_API_KEY}`}
-                                alt={trip.destination}
-                                fill
-                                sizes="(max-width: 768px) 100vw, 400px"
-                                className="object-cover group-hover:scale-105 transition-transform"
-                                onError={(e) => {
-                                  (e.target as HTMLImageElement).src = '/placeholder.png';
-                                }}
-                              />
-                            ) : (
-                              <div className="flex items-center justify-center h-full bg-gradient-to-br from-blue-50 to-emerald-50">
-                                <MapPin className="h-8 w-8 text-blue-500" />
-                              </div>
-                            )}
+                            <div className="flex items-center justify-center h-full bg-gradient-to-br from-blue-50 to-emerald-50 dark:from-blue-900/20 dark:to-emerald-900/20">
+                              <MapPin className="h-8 w-8 text-blue-500" />
+                            </div>
                           </div>
                         </CardHeader>
                         <CardContent className="pt-4">

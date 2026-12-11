@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Travel Planner - Architecture Diagram</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.0/dist/mermaid.min.js"></script>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'dark',
+      securityLevel: 'loose',
+      flowchart: { useMaxWidth: true, htmlLabels: true, curve: 'basis' }
+    });
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+    .container { max-width: 1500px; margin: 0 auto; }
+    h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 0.5rem; }
+    .subtitle { color: #94a3b8; margin-bottom: 1.5rem; }
+    .mermaid { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 24px; overflow-x: auto; }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; font-size: 0.8rem; color: #94a3b8; }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-color { width: 12px; height: 12px; border-radius: 3px; }
+    .note { margin-top: 20px; padding: 12px 16px; background: #262118; border: 1px solid #7a5c1a; border-radius: 8px; color: #fbbf24; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>AI Travel Planner &mdash; System Architecture</h1>
+    <p class="subtitle">Next.js 16 (App Router) &middot; Prisma 7 (SQLite) &middot; OpenAI/Groq &middot; Google Maps/Places &mdash; as of commit b59c845</p>
+
+    <div class="mermaid">
+flowchart TD
+    classDef frontend fill:#1e3a5f,stroke:#38bdf8,stroke-width:2px,color:#fff
+    classDef backend fill:#3d2a5a,stroke:#a78bfa,stroke-width:2px,color:#fff
+    classDef database fill:#1a4a2e,stroke:#4ade80,stroke-width:2px,color:#fff
+    classDef external fill:#5a3a1a,stroke:#f472b6,stroke-width:2px,color:#fff
+    classDef storage fill:#4a1a3a,stroke:#f87171,stroke-width:2px,color:#fff
+    classDef state fill:#3a4a1a,stroke:#a3e635,stroke-width:2px,color:#fff
+    classDef warning fill:#7a3a1a,stroke:#ef4444,stroke-width:3px,stroke-dasharray: 5 5,color:#fff
+
+    User((User)):::frontend
+
+    subgraph FE[Frontend — Next.js 16 App Router]
+      direction TB
+      subgraph Pages[Pages]
+        Landing["/ (Landing)"]:::frontend
+        Dashboard["/dashboard"]:::frontend
+        TripDetail["/trip/[id]"]:::frontend
+        Shared["/shared/[token]"]:::frontend
+      end
+      subgraph Components[Components]
+        TripInputForm["TripInputForm"]:::frontend
+        TripMap["TripMap"]:::frontend
+        PlaceCard["PlaceCard"]:::frontend
+        RestaurantCard["RestaurantCard"]:::frontend
+        ItineraryDay["ItineraryDay"]:::frontend
+        TripSummary["TripSummary"]:::frontend
+        ExpenseSummary["ExpenseSummary"]:::frontend
+        LoadingState["LoadingState"]:::frontend
+        DestAutocomplete["DestinationAutocomplete"]:::frontend
+        BudgetSelector["BudgetSelector"]:::frontend
+        UserProfile["UserProfile"]:::frontend
+        ErrorBoundary["ErrorBoundary"]:::frontend
+      end
+      subgraph State[Client State]
+        AuthStore["useAuth (Zustand)"]:::state
+        TripsHook["useUserTrips"]:::state
+        LocalStorage["localStorage (savedTrips, token)"]:::storage
+      end
+    end
+
+    subgraph BE[Backend — API Routes]
+      direction TB
+      subgraph AuthAPI[Authentication]
+        AuthRoute["/api/auth\nPOST signup/login &middot; PUT verify &middot; DELETE logout"]:::backend
+      end
+      subgraph TripAPI[Trip Operations]
+        GenTrip["/api/generate-trip\nPOST (rate-limited 10/60s)"]:::backend
+        Enrich["/api/enrich-places\nPOST"]:::backend
+        SaveTrip["/api/trip/save\nPOST create/update (temp_ fallback)"]:::backend
+        TripCRUD["/api/trip/[id]\nGET public/owner &middot; PATCH &middot; DELETE (owner)"]:::backend
+        ShareTrip["/api/trip/share\nPOST mints shareToken"]:::warning
+        SharedTrip["/api/trip/shared/[token]\nGET public only"]:::backend
+      end
+      subgraph DataAPI[Data CRUD — no auth]
+        PlaceAPI["/api/place/[id]\nGET/PATCH notes/DELETE"]:::warning
+        RestAPI["/api/restaurant/[id]\nGET/PATCH notes/DELETE"]:::warning
+        FavAPI["/api/favorites\nGET/POST/DELETE"]:::warning
+        ActAPI["/api/activity\nGET/POST"]:::warning
+      end
+      JwtLib["@/lib/auth (bcrypt + JWT 7d)\nHARDCODED SECRET FALLBACK"]:::warning
+    end
+
+    subgraph AI[AI Generation]
+      OpenAI["OpenAI (gpt-4o-mini)"]:::external
+      Groq["Groq (llama-3.1-70b)"]:::external
+      TripProvider["tripProvider\nstructured JSON + retry"]:::backend
+    end
+
+    subgraph Google[Google Maps/Places]
+      Geocode["Geocoding API"]:::external
+      Places["Places API"]:::external
+      MapsJS["Maps JS API (client)"]:::external
+      GoogleLib["@/lib/googlePlaces"]:::backend
+    end
+
+    subgraph DB[Database — Prisma 7 + SQLite]
+      UserModel["User"]:::database
+      TripModel["Trip"]:::database
+      PlaceModel["Place"]:::database
+      RestModel["Restaurant"]:::database
+      ItinModel["Itinerary"]:::database
+      FavModel["Favorite"]:::database
+      ActModel["UserActivity"]:::database
+    end
+
+    PDF["PDF Export (jsPDF + html2canvas)"]:::backend
+
+    %% Frontend flows
+    User --> Landing
+    User --> Dashboard
+    User --> TripDetail
+    User --> Shared
+
+    Landing --> TripInputForm
+    Dashboard --> TripSummary
+    Dashboard --> PlaceCard
+    Dashboard --> RestaurantCard
+    TripDetail --> TripMap
+    TripDetail --> ItineraryDay
+    TripDetail --> PlaceCard
+    TripDetail --> RestaurantCard
+    TripDetail --> ExpenseSummary
+    TripDetail --> TripSummary
+    TripDetail --> LoadingState
+    Shared --> TripMap
+    Shared --> ItineraryDay
+    Shared --> PlaceCard
+    Shared --> RestaurantCard
+    Shared --> TripSummary
+
+    TripInputForm --> DestAutocomplete
+    TripInputForm --> BudgetSelector
+    TripInputForm --> GenTrip
+    TripInputForm -.-> LocalStorage
+    Dashboard -.-> AuthStore
+    Dashboard -.-> TripsHook
+    Dashboard -.-> LocalStorage
+    TripDetail -.-> LocalStorage
+    TripDetail --> PDF
+    TripDetail --> SaveTrip
+    TripDetail --> ShareTrip
+    Shared --> SharedTrip
+    Shared --> PDF
+
+    AuthStore --> AuthRoute
+    AuthRoute --> JwtLib
+    TripsHook -.-> SaveTrip
+    TripsHook -.-> TripCRUD
+
+    %% Backend to AI/Google
+    GenTrip --> TripProvider
+    TripProvider --> OpenAI
+    TripProvider --> Groq
+    GenTrip --> Enrich
+    Enrich --> GoogleLib
+    GoogleLib --> Geocode
+    GoogleLib --> Places
+    TripMap --> MapsJS
+    DestAutocomplete --> Places
+    PlaceCard --> Places
+    RestaurantCard --> Places
+    Dashboard --> Places
+
+    %% Backend to DB
+    SaveTrip --> TripModel
+    TripCRUD --> TripModel
+    ShareTrip --> TripModel
+    SharedTrip --> TripModel
+    PlaceAPI --> PlaceModel
+    RestAPI --> RestModel
+    FavAPI --> FavModel
+    ActAPI --> ActModel
+    AuthRoute --> UserModel
+
+    %% DB relations
+    TripModel --> PlaceModel
+    TripModel --> RestModel
+    TripModel --> ItinModel
+    UserModel --> TripModel
+    UserModel --> FavModel
+    UserModel --> ActModel
+    </div>
+
+    <div class="legend">
+      <span class="legend-item"><span class="legend-color" style="background:#1e3a5f;border:2px solid #38bdf8"></span> Frontend</span>
+      <span class="legend-item"><span class="legend-color" style="background:#3d2a5a;border:2px solid #a78bfa"></span> API Routes</span>
+      <span class="legend-item"><span class="legend-color" style="background:#1a4a2e;border:2px solid #4ade80"></span> Database</span>
+      <span class="legend-item"><span class="legend-color" style="background:#5a3a1a;border:2px solid #f472b6"></span> External Services</span>
+      <span class="legend-item"><span class="legend-color" style="background:#4a1a3a;border:2px solid #f87171"></span> Client Storage</span>
+      <span class="legend-item"><span class="legend-color" style="background:#3a4a1a;border:2px solid #a3e635"></span> Client State</span>
+      <span class="legend-item"><span class="legend-color" style="background:#7a3a1a;border:3px dashed #ef4444"></span> Security Gaps</span>
+    </div>
+
+    <div class="note">
+      <strong>Dashed red = known gaps:</strong> /api/trip/share has no ownership check; /api/favorites, /api/activity, /api/place, /api/restaurant trust client-supplied userId; JWT secret has a hardcoded fallback; useUserTrips calls a non-existent /api/trip?userId= endpoint (localStorage fallback); auth store checkAuth targets the wrong path.
+    </div>
+  </div>
+</body>
+</html>

@@ -1,20 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getAuthenticatedUser } from '@/lib/auth';
 
-// Get user favorites
+// Get user favorites (authenticated; userId always comes from the JWT)
 export async function GET(request: NextRequest) {
   try {
-    const userId = request.nextUrl.searchParams.get('userId');
-    
-    if (!userId) {
+    const user = await getAuthenticatedUser(request);
+    if (!user) {
       return NextResponse.json(
-        { error: 'User ID required' },
-        { status: 400 }
+        { error: 'Authentication required' },
+        { status: 401 }
       );
     }
 
     const favorites = await prisma.favorite.findMany({
-      where: { userId },
+      where: { userId: user.id },
       orderBy: { addedAt: 'desc' },
     });
 
@@ -31,20 +31,36 @@ export async function GET(request: NextRequest) {
 // Add or remove a favorite
 export async function POST(request: NextRequest) {
   try {
+    const user = await getAuthenticatedUser(request);
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Authentication required' },
+        { status: 401 }
+      );
+    }
+
     const body = await request.json();
     const { userId, type, itemId } = body;
 
-    if (!userId || !type || !itemId) {
+    if (!type || !itemId) {
       return NextResponse.json(
-        { error: 'userId, type, and itemId are required' },
+        { error: 'type and itemId are required' },
         { status: 400 }
       );
     }
 
-    // Check if already favorited - use findMany instead of findUnique due to composite key
+    // Client-supplied userId is rejected unless it matches the caller
+    if (userId && userId !== user.id) {
+      return NextResponse.json(
+        { error: 'You can only modify your own favorites' },
+        { status: 403 }
+      );
+    }
+
+    // Check if already favorited - use findFirst due to composite key
     const existing = await prisma.favorite.findFirst({
       where: {
-        userId,
+        userId: user.id,
         type: type as any,
         itemId,
       },
@@ -63,7 +79,7 @@ export async function POST(request: NextRequest) {
     // Add favorite
     await prisma.favorite.create({
       data: {
-        userId,
+        userId: user.id,
         type: type as any,
         itemId,
       },
@@ -82,20 +98,35 @@ export async function POST(request: NextRequest) {
 // Delete a favorite
 export async function DELETE(request: NextRequest) {
   try {
+    const user = await getAuthenticatedUser(request);
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Authentication required' },
+        { status: 401 }
+      );
+    }
+
     const userId = request.nextUrl.searchParams.get('userId');
     const type = request.nextUrl.searchParams.get('type') as string;
     const itemId = request.nextUrl.searchParams.get('itemId');
 
-    if (!userId || !type || !itemId) {
+    if (!type || !itemId) {
       return NextResponse.json(
-        { error: 'userId, type, and itemId are required' },
+        { error: 'type and itemId are required' },
         { status: 400 }
+      );
+    }
+
+    if (userId && userId !== user.id) {
+      return NextResponse.json(
+        { error: 'You can only modify your own favorites' },
+        { status: 403 }
       );
     }
 
     const favorite = await prisma.favorite.findFirst({
       where: {
-        userId,
+        userId: user.id,
         type: type as any,
         itemId,
       },

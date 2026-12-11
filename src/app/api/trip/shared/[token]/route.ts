@@ -65,9 +65,21 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     const itinerary = Array.from(dayMap.values()).sort((a: any, b: any) => a.day - b.day);
 
+    // Parse destinations JSON string if present
+    const destinations = trip.destinations ? JSON.parse(trip.destinations) : [];
+    const primaryDestination = destinations[0] || '';
+
+    // Google-provided content (ratings/photos/hours) is intentionally NOT read
+    // from the database — the client re-fetches it lazily via /api/enrich-places.
+    // Only confirmed coords + the place ID are persisted (Google terms).
+    const staleMs = 30 * 24 * 60 * 60 * 1000; // coords older than 30 days: re-fetch
+    const freshCoords = (row: any) =>
+      row.googlePlaceId && row.coordsFetchedAt && Date.now() - row.coordsFetchedAt.getTime() <= staleMs;
+
     return NextResponse.json({
       id: trip.id,
-      destination: trip.destination,
+      destination: primaryDestination,
+      destinations: destinations,
       budgetTier: trip.budgetTier,
       days: trip.days,
       interests: trip.interests,
@@ -83,14 +95,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         estimatedCost: Number(p.estimatedCost),
         estimatedDurationMinutes: 0,
         tags: p.tags ? p.tags.split(',') : [],
-        rating: Number(p.rating),
-        reviewCount: Number(p.reviewCount),
-        lat: Number(p.lat),
-        lng: Number(p.lng),
-        photoRef: p.photoRef,
-        openingHours: p.openingHours,
-        address: p.address,
         notes: p.notes,
+        googlePlaceId: p.googlePlaceId ?? undefined,
+        lat: freshCoords(p) ? Number(p.lat) : 0,
+        lng: freshCoords(p) ? Number(p.lng) : 0,
+        enrichmentStatus: 'not_found', // placeholder until the client's lazy re-enrich
       })),
       restaurants: trip.restaurants.map((r: any) => {
         const priceRangeMap: Record<string, string> = {
@@ -106,18 +115,15 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
           priceRange: priceRangeMap[r.priceRange as string] || '$',
           description: r.description,
           mealType: r.mealType,
-          rating: Number(r.rating),
-          reviewCount: Number(r.reviewCount),
-          lat: Number(r.lat),
-          lng: Number(r.lng),
-          photoRef: r.photoRef,
-          openingHours: r.openingHours,
-          address: r.address,
           notes: r.notes,
+          googlePlaceId: r.googlePlaceId ?? undefined,
+          lat: freshCoords(r) ? Number(r.lat) : 0,
+          lng: freshCoords(r) ? Number(r.lng) : 0,
+          enrichmentStatus: 'not_found', // placeholder until the client's lazy re-enrich
         };
       }),
       itinerary,
-    } as TripWithDetails);
+    } as unknown as TripWithDetails);
   } catch (error) {
     console.error('Error fetching shared trip:', error);
     return NextResponse.json(

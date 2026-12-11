@@ -46,9 +46,10 @@ export async function POST(request: NextRequest) {
 
       // Create new trip
       if (tripData.places && tripData.restaurants && tripData.itinerary) {
+        const destinationsArray = tripData.destinations || [tripData.destination];
         const trip = await prisma.trip.create({
           data: {
-            destination: tripData.destination,
+            destinations: JSON.stringify(destinationsArray),
             budgetTier: tripData.budgetTier.replace('-', '_') as 'budget' | 'mid_range' | 'luxury',
             days: tripData.days || 0,
             interests: tripData.interests?.join(',') ?? null,
@@ -65,14 +66,13 @@ export async function POST(request: NextRequest) {
                 estimatedCost: place.estimatedCost,
                 estimatedDurationMinutes: place.estimatedDurationMinutes || 60,
                 tags: place.tags?.join(',') ?? '',
-                rating: place.rating ?? 0,
-                reviewCount: place.reviewCount ?? 0,
-                lat: place.lat ?? 0,
-                lng: place.lng ?? 0,
-                photoRef: place.photoRef ?? null,
-                openingHours: place.openingHours ?? null,
-                address: place.address ?? null,
                 notes: place.notes ?? null,
+                // Only the Google place ID + confirmed coords are persisted;
+                // ratings/photos/hours come live from Google on view (terms).
+                googlePlaceId: place.googlePlaceId ?? null,
+                lat: place.enrichmentStatus === 'ok' ? (place.lat ?? 0) : null,
+                lng: place.enrichmentStatus === 'ok' ? (place.lng ?? 0) : null,
+                coordsFetchedAt: place.enrichmentStatus === 'ok' ? new Date() : null,
               })),
             },
             restaurants: {
@@ -89,14 +89,11 @@ export async function POST(request: NextRequest) {
                   description: restaurant.description,
                   priceRange: priceRangeMap[restaurant.priceRange as string] || 'ONE',
                   mealType: restaurant.mealType,
-                  rating: restaurant.rating ?? 0,
-                  reviewCount: restaurant.reviewCount ?? 0,
-                  lat: restaurant.lat ?? 0,
-                  lng: restaurant.lng ?? 0,
-                  photoRef: restaurant.photoRef ?? null,
-                  openingHours: restaurant.openingHours ?? null,
-                  address: restaurant.address ?? null,
                   notes: restaurant.notes ?? null,
+                  googlePlaceId: restaurant.googlePlaceId ?? null,
+                  lat: restaurant.enrichmentStatus === 'ok' ? (restaurant.lat ?? 0) : null,
+                  lng: restaurant.enrichmentStatus === 'ok' ? (restaurant.lng ?? 0) : null,
+                  coordsFetchedAt: restaurant.enrichmentStatus === 'ok' ? new Date() : null,
                 };
               }),
             },

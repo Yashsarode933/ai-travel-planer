@@ -1,59 +1,32 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { generateTripPlan } from '@/lib/openai';
 import { GenerateTripInputSchema } from '@/lib/schema';
-import type { GenerateTripInput, AITripResponse } from '@/lib/types';
-import { enrichPlace, enrichRestaurant } from '@/lib/googlePlaces';
+import type { GenerateTripInput, AITripResponse, EnrichedPlace, EnrichedRestaurant } from '@/lib/types';
+import { enrichBatch, mergeEnrichment } from '@/lib/enrichPlaces';
+import { checkRateLimit } from '@/lib/rateLimit';
 
-// Simple in-memory rate limiter
-const RATE_LIMIT_WINDOW = 60; // seconds
+export const runtime = 'nodejs';
+
+const RATE_LIMIT_WINDOW = 60 * 1000; // ms
 const RATE_LIMIT_MAX = 10; // requests per window
-const rateLimitStore = new Map<string, { count: number; resetTime: number }>();
-
-function checkRateLimit(ip: string): { allowed: boolean; remaining: number } {
-  const now = Date.now();
-  
-  // Clean up old entries
-  for (const [key, value] of rateLimitStore.entries()) {
-    if (now > value.resetTime) {
-      rateLimitStore.delete(key);
-    }
-  }
-
-  const entry = rateLimitStore.get(ip);
-  
-  if (!entry) {
-    rateLimitStore.set(ip, { count: 1, resetTime: now + RATE_LIMIT_WINDOW * 1000 });
-    return { allowed: true, remaining: RATE_LIMIT_MAX - 1 };
-  }
-
-  if (now > entry.resetTime) {
-    rateLimitStore.set(ip, { count: 1, resetTime: now + RATE_LIMIT_WINDOW * 1000 });
-    return { allowed: true, remaining: RATE_LIMIT_MAX - 1 };
-  }
-
-  if (entry.count >= RATE_LIMIT_MAX) {
-    return { allowed: false, remaining: 0 };
-  }
-
-  entry.count++;
-  return { allowed: true, remaining: RATE_LIMIT_MAX - entry.count };
-}
 
 export async function POST(request: NextRequest) {
-  const ip = request.headers.get('x-forwarded-for') ?? 'unknown';
-
-  // Check rate limit
-  const rateLimit = checkRateLimit(ip);
+  // Shared rate limiter: Redis when REDIS_URL is set, in-memory fallback otherwise.
+  const rateLimit = await checkRateLimit(request, {
+    max: RATE_LIMIT_MAX,
+    windowMs: RATE_LIMIT_WINDOW,
+  });
   if (!rateLimit.allowed) {
+    const retryAfter = Math.max(1, Math.ceil((rateLimit.resetTime - Date.now()) / 1000));
     return NextResponse.json(
       { error: 'Rate limit exceeded. Please try again later.' },
-      { status: 429, headers: { 'Retry-After': RATE_LIMIT_WINDOW.toString() } }
+      { status: 429, headers: { 'Retry-After': retryAfter.toString() } }
     );
   }
 
   try {
     const body = await request.json();
-    
+
     // Validate input
     const validated = GenerateTripInputSchema.safeParse(body);
     if (!validated.success) {
@@ -65,71 +38,27 @@ export async function POST(request: NextRequest) {
 
     const input = validated.data as GenerateTripInput;
 
-    // Generate trip plan using OpenAI
+    // Generate trip plan using the AI provider
     const aiResponse = await generateTripPlan(input);
 
-    // Enrich places with Google Maps data
-    const enrichedPlaces = [];
-    for (const place of aiResponse.places) {
-      try {
-        const enriched = await enrichPlace(place, aiResponse.destination);
-        if (enriched) {
-          enrichedPlaces.push(enriched);
-        } else {
-          // Fallback: use AI-generated data with warning
-          enrichedPlaces.push({
-            ...place,
-            rating: 0,
-            reviewCount: 0,
-            lat: 0,
-            lng: 0,
-          });
-        }
-      } catch (error) {
-        console.error(`Error enriching place ${place.name}:`, error);
-        enrichedPlaces.push({
-          ...place,
-          rating: 0,
-          reviewCount: 0,
-          lat: 0,
-          lng: 0,
-        });
-      }
-    }
+    // Enrich in one batch (deduped, capped, concurrency-limited).
+    // We have no destination coordinates here, so searches run without a
+    // location bias; the client's chosen destination was geocoded via
+    // /api/places/details and re-enrichment with coords happens lazily.
+    const { results } = await enrichBatch({
+      destination: { name: input.destinations[0] },
+      places: aiResponse.places.map((p) => ({ id: p.id, name: p.name, kind: 'place' as const })),
+      restaurants: aiResponse.restaurants.map((r) => ({ id: r.id, name: r.name, kind: 'restaurant' as const })),
+    });
 
-    // Enrich restaurants with Google Maps data
-    const enrichedRestaurants = [];
-    for (const restaurant of aiResponse.restaurants) {
-      try {
-        const enriched = await enrichRestaurant(restaurant, aiResponse.destination);
-        if (enriched) {
-          enrichedRestaurants.push(enriched);
-        } else {
-          // Fallback: use AI-generated data
-          enrichedRestaurants.push({
-            ...restaurant,
-            rating: 0,
-            reviewCount: 0,
-            lat: 0,
-            lng: 0,
-          });
-        }
-      } catch (error) {
-        console.error(`Error enriching restaurant ${restaurant.name}:`, error);
-        enrichedRestaurants.push({
-          ...restaurant,
-          rating: 0,
-          reviewCount: 0,
-          lat: 0,
-          lng: 0,
-        });
-      }
-    }
+    const places = mergeEnrichment(aiResponse.places, results) as EnrichedPlace[];
+    const restaurants = mergeEnrichment(aiResponse.restaurants, results) as EnrichedRestaurant[];
 
     const response: AITripResponse = {
       ...aiResponse,
-      places: enrichedPlaces,
-      restaurants: enrichedRestaurants,
+      destination: input.destinations[0],
+      places,
+      restaurants,
     };
 
     return NextResponse.json(response, {

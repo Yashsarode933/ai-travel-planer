@@ -76,3 +76,8 @@ export type Favorite = Prisma.FavoriteModel
  * 
  */
 export type UserActivity = Prisma.UserActivityModel
+/**
+ * Model ApiUsage
+ * 
+ */
+export type ApiUsage = Prisma.ApiUsageModel

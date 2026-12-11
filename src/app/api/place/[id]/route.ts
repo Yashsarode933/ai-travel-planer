@@ -1,5 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getAuthenticatedUser } from '@/lib/auth';
+
+async function getPlace(id: string) {
+  return prisma.place.findUnique({
+    where: { id },
+    include: { trip: true },
+  });
+}
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -12,15 +20,24 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       );
     }
 
-    const place = await prisma.place.findUnique({
-      where: { id },
-    });
+    const place = await getPlace(id);
 
     if (!place) {
       return NextResponse.json(
         { error: 'Place not found' },
         { status: 404 }
       );
+    }
+
+    // Readable only when the trip is public or the caller is its owner
+    if (!place.trip.isPublic) {
+      const user = await getAuthenticatedUser(request);
+      if (!user || place.trip.userId !== user.id) {
+        return NextResponse.json(
+          { error: 'Access denied. This place belongs to a private trip.' },
+          { status: 403 }
+        );
+      }
     }
 
     return NextResponse.json(place);
@@ -37,10 +54,34 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const { id } = await params;
 
   try {
+    const user = await getAuthenticatedUser(request);
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Authentication required' },
+        { status: 401 }
+      );
+    }
+
     if (!id) {
       return NextResponse.json(
         { error: 'Place ID is required' },
         { status: 400 }
+      );
+    }
+
+    const existing = await getPlace(id);
+
+    if (!existing) {
+      return NextResponse.json(
+        { error: 'Place not found' },
+        { status: 404 }
+      );
+    }
+
+    if (existing.trip.userId !== user.id) {
+      return NextResponse.json(
+        { error: 'You do not have permission to update this place' },
+        { status: 403 }
       );
     }
 
@@ -68,6 +109,14 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   const { id } = await params;
 
   try {
+    const user = await getAuthenticatedUser(request);
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Authentication required' },
+        { status: 401 }
+      );
+    }
+
     if (!id) {
       return NextResponse.json(
         { error: 'Place ID is required' },
@@ -75,15 +124,20 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       );
     }
 
-    // Check if place exists
-    const existingPlace = await prisma.place.findUnique({
-      where: { id },
-    });
+    // Check if place exists and belongs to the caller's trip
+    const existing = await getPlace(id);
 
-    if (!existingPlace) {
+    if (!existing) {
       return NextResponse.json(
         { error: 'Place not found' },
         { status: 404 }
+      );
+    }
+
+    if (existing.trip.userId !== user.id) {
+      return NextResponse.json(
+        { error: 'You do not have permission to delete this place' },
+        { status: 403 }
       );
     }
 
@@ -91,9 +145,9 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       where: { id },
     });
 
-    return NextResponse.json({ 
-      deleted: true, 
-      message: 'Place deleted successfully' 
+    return NextResponse.json({
+      deleted: true,
+      message: 'Place deleted successfully'
     });
   } catch (error) {
     console.error('Error deleting place:', error);

@@ -11,7 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { DestinationAutocomplete } from '@/components/DestinationAutocomplete';
 import { BudgetSelector } from '@/components/BudgetSelector';
 import { INTEREST_TAGS, GenerateTripInput, TripWithDetails, BudgetTier } from '@/lib/types';
-import { Loader2, Calendar, MapPin, Tag } from 'lucide-react';
+import { Loader2, Calendar, MapPin, Tag, Plus, Trash2, GripVertical } from 'lucide-react';
 
 interface TripInputFormProps {
   onTripGenerated?: (trip: TripWithDetails) => void;
@@ -19,8 +19,8 @@ interface TripInputFormProps {
 
 export function TripInputForm({ onTripGenerated }: TripInputFormProps) {
   const router = useRouter();
-  
-  const [destination, setDestination] = useState('');
+
+  const [destinations, setDestinations] = useState<string[]>(['']);
   const [budgetTier, setBudgetTier] = useState<BudgetTier>('mid-range');
   const [days, setDays] = useState(3);
   const [interests, setInterests] = useState<string[]>([]);
@@ -30,8 +30,9 @@ export function TripInputForm({ onTripGenerated }: TripInputFormProps) {
   const [geocodedCoords, setGeocodedCoords] = useState<{ lat: number; lng: number } | null>(null);
 
   const handleGenerateTrip = async () => {
-    if (!destination || !budgetTier) {
-      setError('Please fill in all required fields');
+    const validDestinations = destinations.filter(d => d.trim() !== '');
+    if (validDestinations.length === 0 || !budgetTier) {
+      setError('Please fill in at least one destination');
       return;
     }
 
@@ -40,7 +41,7 @@ export function TripInputForm({ onTripGenerated }: TripInputFormProps) {
 
     try {
       const input: GenerateTripInput = {
-        destination,
+        destinations: validDestinations,
         budgetTier,
         days,
         interests,
@@ -61,10 +62,10 @@ export function TripInputForm({ onTripGenerated }: TripInputFormProps) {
       }
 
       const tripData = await response.json();
-      
+
       // Create a temporary ID for the trip
       const temporaryId = `temp_${Date.now()}`;
-      
+
       const trip: TripWithDetails = {
         id: temporaryId,
         ...tripData,
@@ -89,13 +90,27 @@ export function TripInputForm({ onTripGenerated }: TripInputFormProps) {
     }
   };
 
+  const addDestination = () => {
+    setDestinations(prev => [...prev, '']);
+  };
+
+  const removeDestination = (index: number) => {
+    setDestinations(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const updateDestination = (index: number, value: string) => {
+    setDestinations(prev => prev.map((d, i) => i === index ? value : d));
+  };
+
   const toggleInterest = (interest: string) => {
-    setInterests(prev => 
-      prev.includes(interest) 
-        ? prev.filter(i => i !== interest) 
+    setInterests(prev =>
+      prev.includes(interest)
+        ? prev.filter(i => i !== interest)
         : [...prev, interest]
     );
   };
+
+  const hasMultipleDestinations = destinations.length > 1;
 
   return (
     <Card className="w-full max-w-2xl mx-auto shadow-xl border-border bg-card">
@@ -107,15 +122,53 @@ export function TripInputForm({ onTripGenerated }: TripInputFormProps) {
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="space-y-2">
-          <Label htmlFor="destination" className="flex items-center gap-2">
+          <Label className="flex items-center gap-2">
             <MapPin className="h-4 w-4 text-muted-foreground" />
-            Destination *
+            Destinations {hasMultipleDestinations ? '*' : ''}
           </Label>
-          <DestinationAutocomplete
-            value={destination}
-            onChange={setDestination}
-            onGeocode={(lat, lng) => setGeocodedCoords({ lat, lng })}
-          />
+          <div className="space-y-2">
+            {destinations.map((dest, index) => (
+              <div key={index} className="flex items-center gap-2">
+                <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />
+                <DestinationAutocomplete
+                  value={dest}
+                  onChange={(val) => updateDestination(index, val)}
+                  onGeocode={(lat, lng) => setGeocodedCoords({ lat, lng })}
+                  placeholder={`Destination ${index + 1}`}
+                  className="flex-1"
+                />
+                {hasMultipleDestinations && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => removeDestination(index)}
+                    disabled={destinations.length <= 1}
+                    aria-label="Remove destination"
+                  >
+                    <Trash2 className="h-4 w-4 text-destructive" />
+                  </Button>
+                )}
+              </div>
+            ))}
+            {destinations.length < 7 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={addDestination}
+                className="w-full justify-start gap-2"
+              >
+                <Plus className="h-4 w-4" />
+                Add Another Destination
+              </Button>
+            )}
+            <p className="text-xs text-muted-foreground">
+              {hasMultipleDestinations
+                ? 'Add up to 7 destinations. Order matters for routing.'
+                : 'Add more destinations for a multi-city trip'}
+            </p>
+          </div>
         </div>
 
         <BudgetSelector
@@ -132,10 +185,10 @@ export function TripInputForm({ onTripGenerated }: TripInputFormProps) {
             <Input
               id="days"
               type="number"
-              min={1}
+              min={destinations.length}
               max={14}
               value={days}
-              onChange={(e) => setDays(parseInt(e.target.value) || 1)}
+              onChange={(e) => setDays(parseInt(e.target.value) || destinations.length)}
               className="pr-10"
             />
             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
@@ -143,7 +196,7 @@ export function TripInputForm({ onTripGenerated }: TripInputFormProps) {
             </span>
           </div>
           <p className="text-xs text-muted-foreground">
-            Choose between 1 and 14 days
+            Choose between {destinations.length} and 14 days (minimum 1 day per destination)
           </p>
         </div>
 
@@ -197,10 +250,10 @@ export function TripInputForm({ onTripGenerated }: TripInputFormProps) {
           </div>
         )}
 
-        <Button 
-          type="submit" 
+        <Button
+          type="submit"
           onClick={handleGenerateTrip}
-          disabled={loading || !destination || !budgetTier}
+          disabled={loading || destinations.filter(d => d.trim()).length === 0 || !budgetTier}
           className="w-full h-12 text-base font-medium"
           size="lg"
         >

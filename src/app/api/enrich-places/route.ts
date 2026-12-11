@@ -1,64 +1,45 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { enrichPlace, enrichRestaurant } from '@/lib/googlePlaces';
-import type { AIPlace, AIRestaurant } from '@/lib/types';
+import { enrichBatch } from '@/lib/enrichPlaces';
+import { EnrichPlacesInputSchema } from '@/lib/schema';
+import { ipRateLimit, clientIp } from '@/lib/placesUsage';
+
+export const runtime = 'nodejs';
 
 export async function POST(request: NextRequest) {
+  const ipCheck = ipRateLimit(clientIp(request), 'enrich');
+  if (!ipCheck.allowed) {
+    const retryAfter = Math.max(1, Math.ceil((ipCheck.resetTime - Date.now()) / 1000));
+    return NextResponse.json(
+      { error: 'Too many requests. Please slow down.' },
+      { status: 429, headers: { 'Retry-After': retryAfter.toString() } }
+    );
+  }
+
   try {
     const body = await request.json();
-    
-    if (!body.destination || (!body.places && !body.restaurants)) {
+    const parsed = EnrichPlacesInputSchema.safeParse(body);
+
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: 'Missing required fields: destination, and either places or restaurants' },
+        { error: 'Invalid input', details: parsed.error.flatten() },
         { status: 400 }
       );
     }
 
-    const { destination, places, restaurants } = body;
+    const { destination, places = [], restaurants = [] } = parsed.data;
 
-    const enrichedPlaces: AIPlace[] = [];
-    const enrichedRestaurants: AIRestaurant[] = [];
-
-    // Enrich places
-    if (places && places.length > 0) {
-      for (const place of places) {
-        try {
-          const enriched = await enrichPlace(place, destination);
-          if (enriched) {
-            enrichedPlaces.push(enriched);
-          } else {
-            // Return partial data
-            enrichedPlaces.push(place);
-          }
-        } catch (error) {
-          console.error(`Error enriching place ${place.name}:`, error);
-          enrichedPlaces.push(place);
-        }
-      }
-    }
-
-    // Enrich restaurants
-    if (restaurants && restaurants.length > 0) {
-      for (const restaurant of restaurants) {
-        try {
-          const enriched = await enrichRestaurant(restaurant, destination);
-          if (enriched) {
-            enrichedRestaurants.push(enriched);
-          } else {
-            enrichedRestaurants.push(restaurant);
-          }
-        } catch (error) {
-          console.error(`Error enriching restaurant ${restaurant.name}:`, error);
-          enrichedRestaurants.push(restaurant);
-        }
-      }
-    }
+    const { results, skippedIds } = await enrichBatch({
+      destination,
+      places,
+      restaurants,
+    });
 
     return NextResponse.json({
-      places: enrichedPlaces,
-      restaurants: enrichedRestaurants,
+      results,
+      skippedIds,
     });
   } catch (error) {
-    console.error('Error enriching places:', error);
+    console.error('[enrich-places] error:', error);
     return NextResponse.json(
       { error: 'Failed to enrich places' },
       { status: 500 }

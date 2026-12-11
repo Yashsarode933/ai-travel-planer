@@ -40,7 +40,7 @@ function getGroqClient(): Groq {
 }
 
 // System prompt for travel planning
-const TRAVEL_PLANNER_SYSTEM_PROMPT = `You are an expert local travel planner. Given a destination, budget tier, trip length, and interests, generate a realistic, non-touristy-cliché-only itinerary that balances must-see landmarks with authentic local experiences. Respect the budget tier in cost estimates. Group geographically close places on the same day to minimize travel time. Return ONLY valid JSON matching the given schema, no prose.`;
+const TRAVEL_PLANNER_SYSTEM_PROMPT = `You are an expert local travel planner. Given one or more destinations, budget tier, trip length, and interests, generate a realistic, non-touristy-cliché-only itinerary that balances must-see landmarks with authentic local experiences. Respect the budget tier in cost estimates. Group geographically close places on the same day to minimize travel time. For multi-destination trips, distribute days logically across destinations and include travel notes between them. Return ONLY valid JSON matching the given schema, no prose.`;
 
 // JSON schema for structured output
 const TRIP_SCHEMA = {
@@ -52,6 +52,7 @@ const TRIP_SCHEMA = {
       type: 'object' as const,
       properties: {
         destination: { type: 'string' },
+        destinations: { type: 'array', items: { type: 'string' } },
         currency: { type: 'string' },
         budgetTier: { type: 'string', enum: ['budget', 'mid-range', 'luxury'] },
         totalEstimatedCost: { type: 'number' },
@@ -164,7 +165,12 @@ function getCostEstimate(budgetTier: BudgetTier, days: number): number {
 
 // Build user prompt
 function buildUserPrompt(input: GenerateTripInput): string {
-  let prompt = `DESTINATION: ${input.destination}
+  const isMultiDest = input.destinations.length > 1;
+  const destinationStr = isMultiDest
+    ? `MULTIPLE DESTINATIONS: ${input.destinations.join(' → ')}`
+    : `DESTINATION: ${input.destinations[0]}`;
+
+  let prompt = `${destinationStr}
 
 BUDGET TIER: ${input.budgetTier}
 - Budget: Up to $50 per person per day
@@ -173,6 +179,13 @@ BUDGET TIER: ${input.budgetTier}
 
 TRIP DURATION: ${input.days} days
 `;
+
+  if (isMultiDest) {
+    prompt += `
+NOTE: This is a multi-destination trip. Please distribute the ${input.days} days across ${input.destinations.length} destinations logically,
+grouping geographically close days together. For each destination, specify which days are spent there.
+`;
+  }
 
   if (input.interests && input.interests.length > 0) {
     prompt += `
@@ -188,7 +201,8 @@ TRAVEL DATES: ${input.travelDates}
 
   prompt += `
 Return a JSON object with:
-- destination: The destination name
+- destination: The ${isMultiDest ? 'primary' : ''} destination name (for backward compatibility)
+- destinations: ${isMultiDest ? 'Array of destination names in order visited' : 'Same as destination'}
 - currency: Appropriate currency code (USD, EUR, INR, etc.)
 - budgetTier: The budget tier
 - totalEstimatedCost: Total estimated cost in that currency

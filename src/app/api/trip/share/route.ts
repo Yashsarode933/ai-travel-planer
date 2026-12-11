@@ -1,9 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getAuthenticatedUser } from '@/lib/auth';
 import crypto from 'crypto';
 
 export async function POST(request: NextRequest) {
   try {
+    // Require authentication: only owners may mint share tokens
+    const user = await getAuthenticatedUser(request);
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Authentication required' },
+        { status: 401 }
+      );
+    }
+
     const body = await request.json();
     const { tripId, makePublic = false } = body;
 
@@ -11,6 +21,25 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: 'Trip ID is required' },
         { status: 400 }
+      );
+    }
+
+    // Verify the trip exists and belongs to the caller
+    const existingTrip = await prisma.trip.findUnique({
+      where: { id: tripId },
+    });
+
+    if (!existingTrip) {
+      return NextResponse.json(
+        { error: 'Trip not found' },
+        { status: 404 }
+      );
+    }
+
+    if (existingTrip.userId !== user.id) {
+      return NextResponse.json(
+        { error: 'You do not have permission to share this trip' },
+        { status: 403 }
       );
     }
 

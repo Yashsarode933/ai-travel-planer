@@ -47,21 +47,21 @@ export const useAuth = create<AuthState>()(
         
         checkAuth: async () => {
           const { token } = get();
-          
+
           if (!token) {
             return false;
           }
-          
+
           try {
             // Verify token by calling the auth endpoint
-            const response = await fetch('/api/auth/verify', {
-              method: 'POST',
+            const response = await fetch('/api/auth', {
+              method: 'PUT',
               headers: {
                 'Content-Type': 'application/json',
                 Authorization: `Bearer ${token}`,
               },
             });
-            
+
             if (response.ok) {
               const { user } = await response.json();
               set({ user, token, isAuthenticated: true });
@@ -70,7 +70,7 @@ export const useAuth = create<AuthState>()(
           } catch (error) {
             console.error('Auth check error:', error);
           }
-          
+
           get().logout();
           return false;
         },

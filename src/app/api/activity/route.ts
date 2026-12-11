@@ -1,20 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getAuthenticatedUser } from '@/lib/auth';
 
-// Get user activities
+// Get user activities (authenticated; userId always comes from the JWT)
 export async function GET(request: NextRequest) {
   try {
-    const userId = request.nextUrl.searchParams.get('userId');
-    
-    if (!userId) {
+    const user = await getAuthenticatedUser(request);
+    if (!user) {
       return NextResponse.json(
-        { error: 'User ID required' },
-        { status: 400 }
+        { error: 'Authentication required' },
+        { status: 401 }
       );
     }
 
     const activities = await prisma.userActivity.findMany({
-      where: { userId },
+      where: { userId: user.id },
       orderBy: { createdAt: 'desc' },
       take: 100, // Limit to recent 100 activities
     });
@@ -32,19 +32,34 @@ export async function GET(request: NextRequest) {
 // Log a user activity
 export async function POST(request: NextRequest) {
   try {
+    const user = await getAuthenticatedUser(request);
+    if (!user) {
+      return NextResponse.json(
+        { error: 'Authentication required' },
+        { status: 401 }
+      );
+    }
+
     const body = await request.json();
     const { userId, type, itemId, itemType, metadata } = body;
 
-    if (!userId || !type) {
+    if (!type) {
       return NextResponse.json(
-        { error: 'userId and type are required' },
+        { error: 'type is required' },
         { status: 400 }
+      );
+    }
+
+    if (userId && userId !== user.id) {
+      return NextResponse.json(
+        { error: 'You can only log your own activities' },
+        { status: 403 }
       );
     }
 
     const activity = await prisma.userActivity.create({
       data: {
-        userId,
+        userId: user.id,
         type,
         itemId,
         itemType,

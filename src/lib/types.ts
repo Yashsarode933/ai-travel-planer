@@ -37,7 +37,8 @@ export interface AIItineraryDay {
 }
 
 export interface AITripResponse {
-  destination: string;
+  destination: string; // Primary destination (backward compatible)
+  destinations?: string[]; // Array of destinations for multi-destination trips
   currency: string;
   budgetTier: BudgetTier;
   totalEstimatedCost: number;
@@ -50,27 +51,57 @@ export interface AITripResponse {
   notes?: string | null;
 }
 
-export interface EnrichedPlace extends AIPlace {
-  lat: number;
-  lng: number;
-  rating: number;
-  reviewCount: number;
-  photoRef?: string;
-  openingHours?: string;
-  address?: string;
-  notes?: string | null;
+// Enrichment status from Google Places API (New)
+export type EnrichmentStatus = 'ok' | 'not_found' | 'limited' | 'skipped' | 'error';
+
+export interface PlacePhoto {
+  name: string; // e.g. "places/ChIJ.../photos/AUacShh..."
+  widthPx: number;
+  heightPx: number;
+  authorAttributions?: PhotoAttribution[];
 }
 
-export interface EnrichedRestaurant extends AIRestaurant {
+export interface PhotoAttribution {
+  displayName: string;
+  uri: string;
+}
+
+export interface EnrichResult {
+  id: string;
+  status: EnrichmentStatus;
+  googlePlaceId?: string;
+  rating?: number;
+  userRatingCount?: number;
+  priceLevel?: number;
+  googleMapsUri?: string;
+  lat?: number;
+  lng?: number;
+  photos?: PlacePhoto[];
+  error?: string;
+}
+
+/**
+ * Google-provided enrichment data attached to an AI place/restaurant.
+ * Never fabricated: when enrichmentStatus !== 'ok', rating/photos/coords are
+ * all absent and the UI must show a placeholder, not a fallback value.
+ */
+export interface EnrichedData {
+  enrichmentStatus: EnrichmentStatus;
+  googlePlaceId?: string;
+  rating?: number;
+  reviewCount?: number;
+  priceLevel?: number; // 0-4 from Google's priceLevel
+  googleMapsUri?: string;
+  photos?: PlacePhoto[];
+  /** 0,0 until Google confirms a real match — never guessed coordinates */
   lat: number;
   lng: number;
-  rating: number;
-  reviewCount: number;
-  photoRef?: string;
-  openingHours?: string;
-  address?: string;
-  notes?: string | null;
+  error?: string;
 }
+
+export interface EnrichedPlace extends AIPlace, EnrichedData {}
+
+export interface EnrichedRestaurant extends AIRestaurant, EnrichedData {}
 
 export interface TripSummary {
   id: string;
@@ -87,6 +118,7 @@ export interface TripSummary {
 export interface TripWithDetails {
   id: string;
   destination: string;
+  destinations?: string[]; // For multi-destination trips
   budgetTier: BudgetTier;
   days: number;
   interests: string | null;
@@ -100,7 +132,7 @@ export interface TripWithDetails {
 }
 
 export interface GenerateTripInput {
-  destination: string;
+  destinations: string[]; // Array of destinations for multi-destination trips
   budgetTier: BudgetTier;
   days: number;
   interests: string[];

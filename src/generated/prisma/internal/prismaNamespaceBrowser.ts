@@ -57,7 +57,8 @@ export const ModelName = {
   Restaurant: 'Restaurant',
   Itinerary: 'Itinerary',
   Favorite: 'Favorite',
-  UserActivity: 'UserActivity'
+  UserActivity: 'UserActivity',
+  ApiUsage: 'ApiUsage'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -75,7 +76,7 @@ export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof
 
 export const TripScalarFieldEnum = {
   id: 'id',
-  destination: 'destination',
+  destinations: 'destinations',
   budgetTier: 'budgetTier',
   days: 'days',
   interests: 'interests',
@@ -122,7 +123,9 @@ export const PlaceScalarFieldEnum = {
   openingHours: 'openingHours',
   address: 'address',
   notes: 'notes',
-  tripId: 'tripId'
+  tripId: 'tripId',
+  googlePlaceId: 'googlePlaceId',
+  coordsFetchedAt: 'coordsFetchedAt'
 } as const
 
 export type PlaceScalarFieldEnum = (typeof PlaceScalarFieldEnum)[keyof typeof PlaceScalarFieldEnum]
@@ -143,7 +146,9 @@ export const RestaurantScalarFieldEnum = {
   openingHours: 'openingHours',
   address: 'address',
   notes: 'notes',
-  tripId: 'tripId'
+  tripId: 'tripId',
+  googlePlaceId: 'googlePlaceId',
+  coordsFetchedAt: 'coordsFetchedAt'
 } as const
 
 export type RestaurantScalarFieldEnum = (typeof RestaurantScalarFieldEnum)[keyof typeof RestaurantScalarFieldEnum]
@@ -189,6 +194,16 @@ export const UserActivityScalarFieldEnum = {
 } as const
 
 export type UserActivityScalarFieldEnum = (typeof UserActivityScalarFieldEnum)[keyof typeof UserActivityScalarFieldEnum]
+
+
+export const ApiUsageScalarFieldEnum = {
+  id: 'id',
+  key: 'key',
+  count: 'count',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ApiUsageScalarFieldEnum = (typeof ApiUsageScalarFieldEnum)[keyof typeof ApiUsageScalarFieldEnum]
 
 
 export const SortOrder = {

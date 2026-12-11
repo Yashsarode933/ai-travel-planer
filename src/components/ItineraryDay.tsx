@@ -38,7 +38,7 @@ export function ItineraryDay({ day, places, restaurants }: ItineraryDayProps) {
           <div className="bg-muted/30 dark:bg-slate-800/50 rounded-xl p-4 border border-border">
             <h5 className="font-semibold text-foreground mb-1">{place.name}</h5>
             <p className="text-sm text-muted-foreground mb-2">{place.description}</p>
-            {place.rating > 0 && (
+            {place.rating !== undefined && place.rating > 0 && (
               <div className="flex items-center gap-2 mt-2">
                 <div className="flex items-center gap-0.5 text-xs">
                   <Star className="h-3 w-3 fill-current text-yellow-400" />

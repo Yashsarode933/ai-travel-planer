@@ -4,12 +4,12 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { TripSummary } from '@/components/TripSummary';
 import { TripMap } from '@/components/TripMap';
-import { PlaceCard } from '@/components/PlaceCard';
-import { RestaurantCard } from '@/components/RestaurantCard';
+import { EnrichedPlaceCard, EnrichedRestaurantCard } from '@/components/EnrichedCard';
 import { ItineraryDay } from '@/components/ItineraryDay';
 import { ExpenseSummary } from '@/components/ExpenseSummary';
 import { LoadingState } from '@/components/LoadingState';
 import { TripWithDetails } from '@/lib/types';
+import { useLazyEnrichment } from '@/hooks/useLazyEnrichment';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -42,6 +42,9 @@ export default function TripPage() {
 
   const tripId = params.id as string;
 
+  // Lazy enrichment hook: only visible cards trigger /api/enrich-places
+  const { places, restaurants, requestEnrich, knownIds } = useLazyEnrichment(trip);
+
   useEffect(() => {
     const loadTrip = async () => {
       const load = async (tripData: TripWithDetails | null) => {
@@ -56,7 +59,7 @@ export default function TripPage() {
       if (tripId.startsWith('temp_')) {
         const savedTrips = JSON.parse(localStorage.getItem('savedTrips') || '[]');
         const foundTrip = savedTrips.find((t: TripWithDetails) => t.id === tripId);
-        
+
         if (foundTrip) {
           await load(foundTrip);
         } else {
@@ -316,11 +319,11 @@ export default function TripPage() {
               <div className="space-y-4">
                 <h2 className="text-2xl font-bold">Day-by-Day Itinerary</h2>
                 {trip.itinerary.map((day) => (
-                  <ItineraryDay 
-                    key={day.day} 
-                    day={day} 
-                    places={trip.places} 
-                    restaurants={trip.restaurants} 
+                  <ItineraryDay
+                    key={day.day}
+                    day={day}
+                    places={places}
+                    restaurants={restaurants}
                   />
                 ))}
               </div>
@@ -329,20 +332,24 @@ export default function TripPage() {
 
           <TabsContent value="map">
             <TripMap
-              places={trip.places}
-              restaurants={trip.restaurants}
+              places={places}
+              restaurants={restaurants}
               itinerary={trip.itinerary}
               destination={trip.destination}
             />
           </TabsContent>
 
           <TabsContent value="places">
-            {trip.places.length > 0 ? (
+            {places.length > 0 ? (
               <div className="space-y-4">
                 <h2 className="text-2xl font-bold">Places to Visit</h2>
                 <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {trip.places.map((place) => (
-                    <PlaceCard key={place.id} place={place} />
+                  {places.map((place) => (
+                    <EnrichedPlaceCard
+                      key={place.id}
+                      place={place}
+                      onRequestEnrich={requestEnrich}
+                    />
                   ))}
                 </div>
               </div>
@@ -352,12 +359,16 @@ export default function TripPage() {
           </TabsContent>
 
           <TabsContent value="restaurants">
-            {trip.restaurants.length > 0 ? (
+            {restaurants.length > 0 ? (
               <div className="space-y-4">
                 <h2 className="text-2xl font-bold">Restaurants to Try</h2>
                 <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {trip.restaurants.map((restaurant) => (
-                    <RestaurantCard key={restaurant.id} restaurant={restaurant} />
+                  {restaurants.map((restaurant) => (
+                    <EnrichedRestaurantCard
+                      key={restaurant.id}
+                      restaurant={restaurant}
+                      onRequestEnrich={requestEnrich}
+                    />
                   ))}
                 </div>
               </div>

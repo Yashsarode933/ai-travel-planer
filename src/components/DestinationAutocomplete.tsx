@@ -1,120 +1,134 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { Input } from '@/components/ui/input';
-import { Loader2, MapPin } from 'lucide-react';
+import { Loader2, MapPin, X } from 'lucide-react';
 
 interface AutocompletePrediction {
-  description: string;
-  structured_formatting: {
-    main_text: string;
-    secondary_text: string;
-  };
-  place_id: string;
+  placeId: string;
+  mainText: string;
+  secondaryText: string;
+  fullText: string;
 }
 
 interface DestinationAutocompleteProps {
   value: string;
   onChange: (value: string) => void;
   onGeocode: (lat: number, lng: number) => void;
+  placeholder?: string;
+  className?: string;
 }
 
-const GOOGLE_MAPS_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_API_KEY;
-
-export function DestinationAutocomplete({ value, onChange, onGeocode }: DestinationAutocompleteProps) {
+export function DestinationAutocomplete({
+  value,
+  onChange,
+  onGeocode,
+  placeholder = "Start typing your destination...",
+  className
+}: DestinationAutocompleteProps) {
   const [predictions, setPredictions] = useState<AutocompletePrediction[]>([]);
   const [showPredictions, setShowPredictions] = useState(false);
   const [loading, setLoading] = useState(false);
   const [focusedIndex, setFocusedIndex] = useState(-1);
+  // One session token per search session: used by every autocomplete call
+  // and exactly ONE details call, then discarded (new token after select/clear).
+  const [sessionToken, setSessionToken] = useState(() => crypto.randomUUID());
+  const [searchAborted, setSearchAborted] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const autocompleteServiceRef = useRef<any>(null);
-  const [placesService, setPlacesService] = useState<any>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Load Google Maps script
-  useEffect(() => {
-    if (typeof window === 'undefined' || !GOOGLE_MAPS_API_KEY) return;
-
-    // Check if script already loaded
-    if ((window as any).google && (window as any).google.maps) {
-      initAutocomplete();
-      return;
+  const fetchPredictions = useCallback(async (input: string) => {
+    // Cancel previous request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
     }
+    abortControllerRef.current = new AbortController();
 
-    const script = document.createElement('script');
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_MAPS_API_KEY}&libraries=places`;
-    script.async = true;
-    script.defer = true;
-    script.onload = initAutocomplete;
-    document.head.appendChild(script);
-
-    function initAutocomplete() {
-      if ((window as any).google && (window as any).google.maps) {
-        const service = new (window as any).google.maps.places.AutocompleteService();
-        autocompleteServiceRef.current = service;
-        const places = new (window as any).google.maps.places.PlacesService(document.createElement('div'));
-        setPlacesService(places);
-      }
-    }
-
-    return () => {
-      // Cleanup script if needed
-    };
-  }, []);
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newValue = e.target.value;
-    onChange(newValue);
-    fetchPredictions(newValue);
-  };
-
-  const fetchPredictions = async (input: string) => {
-    if (!autocompleteServiceRef.current || !input.trim()) {
+    if (!input.trim() || input.length < 3) {
       setPredictions([]);
       return;
     }
 
     setLoading(true);
-    try {
-      const request = {
-        input,
-        fields: ['place_id', 'geometry', 'formatted_address'],
-        types: ['(cities)', '(regions)'] as const,
-      };
+    setSearchAborted(false);
 
-      const results = await autocompleteServiceRef.current.getPlacePredictions(request);
-      setPredictions(results || []);
+    try {
+      const response = await fetch('/api/places/autocomplete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ input, sessionToken }),
+        signal: abortControllerRef.current.signal,
+      });
+
+      if (!response.ok) {
+        if (response.status === 429) {
+          setSearchAborted(true);
+        }
+        setPredictions([]);
+        return;
+      }
+
+      const data = await response.json();
+      if (!abortControllerRef.current?.signal.aborted) {
+        setPredictions(data.suggestions || []);
+      }
     } catch (error) {
-      console.error('Autocomplete error:', error);
+      if (error instanceof Error && error.name !== 'AbortError') {
+        console.error('[DestinationAutocomplete] fetch error:', error);
+      }
+      setPredictions([]);
     } finally {
-      setLoading(false);
+      if (!abortControllerRef.current?.signal.aborted) {
+        setLoading(false);
+      }
     }
+  }, [sessionToken]);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newValue = e.target.value;
+    onChange(newValue);
+
+    // Debounce API calls
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+    debounceTimerRef.current = setTimeout(() => {
+      fetchPredictions(newValue);
+    }, 300);
   };
 
   const handleSelect = async (prediction: AutocompletePrediction) => {
-    onChange(prediction.description);
+    onChange(prediction.fullText);
     setShowPredictions(false);
     setPredictions([]);
+    setFocusedIndex(-1);
 
-    if (placesService && prediction.place_id) {
-      try {
-        const place = await placesService.getDetails({
-          placeId: prediction.place_id,
-          fields: ['geometry'],
-        });
-        
-        if (place.geometry?.location) {
-          onGeocode(place.geometry.location.lat(), place.geometry.location.lng());
-        }
-      } catch (error) {
-        console.error('Geocode error:', error);
+    // Call details endpoint to get coordinates; closes the session (one billable call)
+    try {
+      const response = await fetch('/api/places/details', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ placeId: prediction.placeId, sessionToken, name: prediction.mainText }),
+      });
+
+      if (response.ok) {
+        const details = await response.json();
+        onGeocode(details.lat, details.lng);
       }
+    } catch (error) {
+      console.error('[DestinationAutocomplete] details error:', error);
     }
+
+    // Discard the session token; new one for the next search
+    setSessionToken(crypto.randomUUID());
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Escape') {
       setShowPredictions(false);
       setPredictions([]);
+      setFocusedIndex(-1);
     }
     if (e.key === 'ArrowDown' && predictions.length > 0) {
       e.preventDefault();
@@ -130,26 +144,25 @@ export function DestinationAutocomplete({ value, onChange, onGeocode }: Destinat
     }
   };
 
-  if (!GOOGLE_MAPS_API_KEY) {
-    return (
-      <div className="space-y-2">
-        <label htmlFor="destination" className="text-sm font-medium text-foreground">
-          Destination
-        </label>
-        <div className="relative">
-          <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-          <Input
-            id="destination"
-            ref={inputRef}
-            placeholder="Enter destination..."
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            className="pl-10"
-          />
-        </div>
-      </div>
-    );
-  }
+  const clearInput = () => {
+    onChange('');
+    setPredictions([]);
+    setShowPredictions(false);
+    setFocusedIndex(-1);
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    if (abortControllerRef.current) abortControllerRef.current.abort();
+    // New session token when the field is cleared
+    setSessionToken(crypto.randomUUID());
+    inputRef.current?.focus();
+  };
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+      if (abortControllerRef.current) abortControllerRef.current.abort();
+    };
+  }, []);
 
   return (
     <div className="space-y-2">
@@ -161,24 +174,45 @@ export function DestinationAutocomplete({ value, onChange, onGeocode }: Destinat
         <Input
           id="destination"
           ref={inputRef}
-          placeholder="Start typing your destination..."
+          placeholder={placeholder}
           value={value}
           onChange={handleInputChange}
           onFocus={() => setShowPredictions(predictions.length > 0)}
           onBlur={() => setTimeout(() => setShowPredictions(false), 200)}
           onKeyDown={handleKeyDown}
-          className="pl-10"
+          className={`pl-10 pr-10 ${className || ''}`}
           autoComplete="off"
         />
-        {loading && (
-          <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 animate-spin text-muted-foreground" />
+        {value && (
+          <button
+            type="button"
+            onClick={clearInput}
+            className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700"
+            aria-label="Clear destination"
+          >
+            <X className="h-4 w-4 text-muted-foreground" />
+          </button>
         )}
-        
+        {loading && (
+          <Loader2 className="absolute right-10 top-1/2 -translate-y-1/2 h-5 w-5 animate-spin text-muted-foreground" />
+        )}
+        {searchAborted && !loading && (
+          <div className="absolute right-10 top-1/2 -translate-y-1/2 text-xs text-amber-500">
+            ⚠
+          </div>
+        )}
+
         {showPredictions && predictions.length > 0 && (
-          <ul className="absolute z-50 w-full bg-white dark:bg-slate-900 border border-border rounded-md shadow-lg max-h-60 overflow-y-auto">
+          <ul
+            className="absolute z-50 w-full bg-white dark:bg-slate-900 border border-border rounded-md shadow-lg max-h-60 overflow-y-auto mt-1"
+            role="listbox"
+            aria-label="Destination suggestions"
+          >
             {predictions.map((prediction, index) => (
               <li
-                key={prediction.place_id}
+                key={prediction.placeId}
+                role="option"
+                aria-selected={index === focusedIndex}
                 className={`px-4 py-3 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer border-b last:border-b-0 ${
                   index === focusedIndex ? 'bg-gray-100 dark:bg-gray-800' : ''
                 }`}
@@ -188,13 +222,19 @@ export function DestinationAutocomplete({ value, onChange, onGeocode }: Destinat
                   handleSelect(prediction);
                 }}
               >
-                <div className="font-medium text-foreground">{prediction.structured_formatting.main_text}</div>
-                <div className="text-sm text-muted-foreground">
-                  {prediction.structured_formatting.secondary_text}
-                </div>
+                <div className="font-medium text-foreground">{prediction.mainText}</div>
+                <div className="text-sm text-muted-foreground">{prediction.secondaryText}</div>
               </li>
             ))}
           </ul>
+        )}
+
+        {showPredictions && predictions.length === 0 && !loading && value.length >= 3 && (
+          <div className="absolute z-50 w-full bg-white dark:bg-slate-900 border border-border rounded-md shadow-lg mt-1 p-4">
+            <div className="text-center text-sm text-muted-foreground">
+              {searchAborted ? 'Search temporarily unavailable' : 'No destinations found'}
+            </div>
+          </div>
         )}
       </div>
     </div>
